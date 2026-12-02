@@ -373,9 +373,6 @@ export default function Page() {
                           <div className="lenders-total">
                             <span className="eyebrow">TOTAL OWED</span>
                             <strong style={{ color: '#18ad99' }}>{hideLenderAmounts ? '••••' : fmt(totalLent - hiddenLendersTotal)}</strong>
-                            {hiddenLendersTotal > 0 && (
-                              <small style={{ color: 'var(--muted)', marginLeft: 6 }}>({hideLenderAmounts ? '••••' : fmt(hiddenLendersTotal)} excluded)</small>
-                            )}
                           </div>
                           {lenders.map((lender) => (
                             <motion.div layout key={lender.id} className="lender-row lender-debt-row" id={`search-result-lender-${lender.id}`}>
@@ -387,7 +384,7 @@ export default function Page() {
                                   Lent from {accounts.find((account) => account.id === lender.account_id)?.name ?? 'unlinked account'}
                                 </small>
                               </div>
-                              <strong className="lender-amount" style={{ color: isLenderExcluded(lender.id) ? 'var(--muted)' : undefined }}>
+                              <strong className="lender-amount" style={{ color: isLenderExcluded(lender.id) ? '#d94f55' : undefined }}>
                                 {hideLenderAmounts ? '••••' : fmt(lender.amount)}
                               </strong>
                               <div className="lender-actions">

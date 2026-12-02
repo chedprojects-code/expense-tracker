@@ -91,7 +91,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
 
   return (
     <section className="budget-manager">
-      <SectionTitle eyebrow="BUDGETING" title="Monthly plan" />
+      <SectionTitle eyebrow="BUDGETING" title="" />
       <div className="budget-summary">
         <div className="glass-panel budget-summary-card">
           <span>Total budget</span>

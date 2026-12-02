@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus, Save, ShoppingCart, Sparkles, X } from 'lucide-react'
 import { type BuyListItem } from '@/lib/supabase/db'
@@ -20,15 +21,26 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
 }) {
   const [title, setTitle] = useState('')
   const [price, setPrice] = useState('')
+  const [addingCategory, setAddingCategory] = useState<'need' | 'want' | null>(null)
   const [editingItem, setEditingItem] = useState<BuyListItem | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editPrice, setEditPrice] = useState('')
   const [editCategory, setEditCategory] = useState<'need' | 'want'>('need')
 
-  const handleAdd = async () => {
-    if (!title.trim()) return
-    await onAdd(title.trim(), buyTab, price ? parseFloat(price) : null)
-    setTitle(''); setPrice('')
+  const openAdd = (category: 'need' | 'want') => {
+    setTitle('')
+    setPrice('')
+    setAddingCategory(category)
+    onBuyTabChange(category)
+  }
+
+  const handleAdd = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!addingCategory || !title.trim()) return
+    await onAdd(title.trim(), addingCategory, price ? Number(price) : null)
+    setTitle('')
+    setPrice('')
+    setAddingCategory(null)
   }
 
   const openEdit = (item: BuyListItem) => {
@@ -50,31 +62,15 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
 
   return (
     <div className='mt-8'>
-      <div className="notes-tabs" style={{ marginBottom: 12 }}>
-        <button className={buyTab === 'need' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('need')}>
+      <div className="notes-tabs buy-list-tabs">
+        <button type="button" className={buyTab === 'need' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('need')}>
           <ShoppingCart style={{ width: 13 }} /> Needs
         </button>
-        <button className={buyTab === 'want' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('want')}>
+        <button type="button" className={buyTab === 'want' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('want')}>
           <Sparkles style={{ width: 13 }} /> Wants
         </button>
-      </div>
-
-      <div className="buy-add-row">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-          placeholder={`Add a ${buyTab}...`}
-          className="buy-input"
-        />
-        <AmountInput
-          value={price}
-          onValueChange={setPrice}
-          placeholder="Price"
-          className="buy-input buy-price-input"
-        />
-        <button className="buy-add-btn" onClick={handleAdd} disabled={!title.trim()}>
-          <Plus style={{ width: 15 }} />
+        <button type="button" className="buy-tab-add" aria-label={`Add a ${buyTab}`} title={`Add a ${buyTab}`} onClick={() => openAdd(buyTab)}>
+          <Plus />
         </button>
       </div>
 
@@ -84,6 +80,29 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
       }
 
       <AnimatePresence>
+        {addingCategory && (
+          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAddingCategory(null)}>
+            <motion.div className="note-dialog glass-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="close-button" aria-label="Close dialog" onClick={() => setAddingCategory(null)}><X /></button>
+              <p className="eyebrow">BUY LIST</p>
+              <h2>Add a {addingCategory}</h2>
+              <form className="buy-item-form" onSubmit={(event) => void handleAdd(event)}>
+                <label>Item name
+                  <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={addingCategory === 'need' ? 'What do you need?' : 'What do you want?'} autoFocus />
+                </label>
+                <label>Price (optional)
+                  <AmountInput min={0.01} step={0.01} value={price} onValueChange={setPrice} placeholder="0" />
+                </label>
+                <div className="buy-item-form-actions">
+                  <button type="button" className="buy-item-cancel" onClick={() => setAddingCategory(null)}>Cancel</button>
+                  <button type="submit" className="primary-button" style={{ margin: 0 }}>
+                    <Plus style={{ width: 14 }} /> Add item
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
         {editingItem && (
           <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setEditingItem(null)}>
             <motion.div className="note-dialog glass-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>

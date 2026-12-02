@@ -42,7 +42,7 @@ export function FinancialNotes({
     <div className="notes-module">
       <div className="notes-module-header">
         <h3>Financial notes</h3>
-        <button className="primary-button small" onClick={onAdd}><Plus /> Add note</button>
+        <button className="primary-button small note-add-icon-button" aria-label="Add financial note" title="Add financial note" onClick={onAdd}><Plus /></button>
       </div>
       <div className="notes-list">
         {notes.length > 0 && (
