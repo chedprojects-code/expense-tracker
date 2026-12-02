@@ -318,16 +318,7 @@ export default function Page() {
 
                   
 
-                  <RecurringPayments
-                    rules={recurringTransactions}
-                    accounts={accounts}
-                    collapsed={collapsed['recurring'] ?? false}
-                    onToggleCollapse={() => toggleCollapse('recurring')}
-                    onAdd={() => openRecurring()}
-                    onEdit={openRecurring}
-                    onDelete={removeRecurring}
-                    onRecord={recordRecurring}
-                  />
+                
 
                   {/* Lenders */}
                   <SectionTitle
@@ -396,9 +387,20 @@ export default function Page() {
                     </motion.div>}
                   </AnimatePresence>
 
+                    <RecurringPayments
+                    rules={recurringTransactions}
+                    accounts={accounts}
+                    collapsed={collapsed['recurring'] ?? false}
+                    onToggleCollapse={() => toggleCollapse('recurring')}
+                    onAdd={() => openRecurring()}
+                    onEdit={openRecurring}
+                    onDelete={removeRecurring}
+                    onRecord={recordRecurring}
+                  />
+
 
                   {/* Future Expenses */}
-                  <SectionTitle
+                  {/* <SectionTitle
                     eyebrow="FUTURE EXPENSES"
                     title=""
                     action={
@@ -454,7 +456,7 @@ export default function Page() {
                         </div>
                       )}
                     </motion.div>}
-                  </AnimatePresence>
+                  </AnimatePresence> */}
 
                     {/* <SectionTitle
                     eyebrow="SPENDING FLOW"
