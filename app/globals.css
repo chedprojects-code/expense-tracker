@@ -19,6 +19,8 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
 {width:41px;height:41px;flex-shrink:0;border-radius:15px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(145deg,#8077f4,#4d44b9);box-shadow:0 7px 15px #7970df55}
 .topbar-greeting{flex:1;min-width:0}
 .topbar-greeting-row{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-bottom:2px}
+.topbar-identity{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.topbar-logo{width:34px;height:34px;flex:none;border-radius:10px;object-fit:cover}
 .eyebrow{color:var(--muted);letter-spacing:.12em;font-size:9px;font-weight:800;margin:0}
 .topbar-salutation{flex:1;min-width:0;margin:0;overflow:hidden;color:var(--muted);font-size:11px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .topbar-salutation strong{color:var(--ink);font-weight:750}

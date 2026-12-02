@@ -7,7 +7,7 @@ import {
   HandCoins, Home, Moon, Plus, Search, Settings2, ShieldCheck, Sparkles, Sun,
   WalletCards, X,
 } from 'lucide-react'
-import { GlassIcon, greeting } from './ui'
+import { GlassIcon } from './ui'
 import type { DashboardSearchItem } from './types'
 import { matchesNoteSearchFilters, type NoteSearchFilters, DEFAULT_NOTE_SEARCH_FILTERS } from '@/lib/notes-utils'
 import { type Note, type PlainNote } from '@/lib/supabase/db'
@@ -86,7 +86,10 @@ export function DashboardHeader({
       <div className="topbar-left">
         <div className="topbar-greeting">
           <div className="topbar-greeting-row">
-            <p className="topbar-salutation"><span>{greeting()}</span> <strong>{name}</strong></p>
+            <div className="topbar-identity">
+              <img className="topbar-logo" src="/logo2.png" alt="ChedMint" />
+              <p className="topbar-salutation"><span>Hi,</span> <strong>{name}</strong></p>
+            </div>
             <div className="top-actions">
               <button aria-label="Help" onClick={onHelp}><CircleHelp /></button>
               <button aria-label="Toggle dark mode" onClick={onToggleDark}>{dark ? <Sun /> : <Moon />}</button>
