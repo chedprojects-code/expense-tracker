@@ -39,16 +39,16 @@ export function FinancialNotes({
   const { onDragStart, onDragOver, onDrop, onDragEnd, dragId } = useDragSort(notes, onReorder)
 
   return (
-    <div className='mt-8'>
+    <div className="notes-module">
       <div className="notes-module-header">
         <h3>Financial notes</h3>
         <button className="primary-button small" onClick={onAdd}><Plus /> Add note</button>
       </div>
       <div className="notes-list">
         {notes.length > 0 && (
-          <div className="glass-panel" style={{ padding: '10px 14px', borderRadius: 16, marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="glass-panel financial-note-total">
             <span className="eyebrow">TOTAL</span>
-            <strong style={{ fontSize: 14, color: '#18ad99' }}>{fmt(notesTotal)}</strong>
+            <strong>{fmt(notesTotal)}</strong>
           </div>
         )}
         {notes.map((note, index) => (
@@ -63,42 +63,49 @@ export function FinancialNotes({
             onDragEnd={onDragEnd}
             style={{ cursor: 'grab' }}
           >
-            <div className="note-card-top">
-              <GlassIcon tone={note.category === 'Pay' ? 'pink' : 'teal'}><Calendar /></GlassIcon>
-              <span className={`note-tag ${note.category.toLowerCase()}`}>{note.category}</span>
-              {note.archived && <span className="note-tag archived">Archived</span>}
-              <div className="note-actions">
-                <GripVertical style={{ width: 13, color: 'var(--muted)', cursor: 'grab' }} />
-                <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={index === 0} onClick={() => {
-                  if (index === 0) return
-                  const reordered = [...notes]
-                  ;[reordered[index - 1], reordered[index]] = [reordered[index], reordered[index - 1]]
-                  onReorder(reordered)
-                }}><ArrowUp /></button>
-                <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={index === notes.length - 1} onClick={() => {
-                  if (index === notes.length - 1) return
-                  const reordered = [...notes]
-                  ;[reordered[index], reordered[index + 1]] = [reordered[index + 1], reordered[index]]
-                  onReorder(reordered)
-                }}><ArrowDown /></button>
-                <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
-                <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
-                <button type="button" aria-label="Edit note" onClick={() => onEdit(note)}><Pencil /></button>
-                <button type="button" aria-label="Delete note" onClick={() => onDelete(note.id)}><Trash2 /></button>
+            <div className="note-card-content">
+              <div className="note-card-heading">
+                <div className="note-card-tags">
+                  <span className={`note-tag ${note.category.toLowerCase()}`}>{note.category}</span>
+                  {note.tags?.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}
+                  {note.archived && <span className="note-tag archived">Archived</span>}
+                </div>
+                <div className="note-card-copy-row">
+                  <CopyToClipboardButton text={getNoteCopyText(note)} label="financial note" />
+                </div>
+              </div>
+              <div className="financial-note-title-line">
+                <h3>{note.title}</h3>
+                <strong>
+                  {note.amount_max != null
+                    ? `${fmt(note.amount)} – ${fmt(note.amount_max)}`
+                    : fmt(note.amount)}
+                </strong>
+              </div>
+              <div className="note-card-meta">
+                <span className={`note-due ${getNoteDueStatus(note.due_date)}`}><Calendar /> {getNoteDueLabel(note.due_date)}</span>
+                <small>Edited {new Date(note.updated_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</small>
               </div>
             </div>
-            <h3>{note.title}</h3>
-            <strong>
-              {note.amount_max != null
-                ? `${fmt(note.amount)} – ${fmt(note.amount_max)}`
-                : fmt(note.amount)}
-            </strong>
-            {note.tags?.length > 0 && <div className="note-custom-tags">{note.tags.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}</div>}
-            <div className="note-meta">
-              <span className={`note-due ${getNoteDueStatus(note.due_date)}`}><Calendar /> {getNoteDueLabel(note.due_date)}</span>
-              <small>Edited {new Date(note.updated_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</small>
+            <div className="note-actions note-card-actions">
+              <button type="button" className="note-drag-handle" aria-label={`Drag to reorder ${note.title}`} title="Drag to reorder"><GripVertical /></button>
+              <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={index === 0} onClick={() => {
+                if (index === 0) return
+                const reordered = [...notes]
+                ;[reordered[index - 1], reordered[index]] = [reordered[index], reordered[index - 1]]
+                onReorder(reordered)
+              }}><ArrowUp /></button>
+              <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={index === notes.length - 1} onClick={() => {
+                if (index === notes.length - 1) return
+                const reordered = [...notes]
+                ;[reordered[index], reordered[index + 1]] = [reordered[index + 1], reordered[index]]
+                onReorder(reordered)
+              }}><ArrowDown /></button>
+              <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
+              <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
+              <button type="button" aria-label="Edit note" title="Edit note" onClick={() => onEdit(note)}><Pencil /></button>
+              <button type="button" aria-label="Delete note" title="Delete note" onClick={() => onDelete(note.id)}><Trash2 /></button>
             </div>
-            <div className="note-card-copy-row"><CopyToClipboardButton text={getNoteCopyText(note)} label="financial note" showLabel /></div>
           </motion.article>
         ))}
         {notes.length === 0 && (

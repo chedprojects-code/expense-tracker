@@ -22,4 +22,5 @@ export type DashboardSearchItem = {
   searchText?: string
   date?: string
   section?: string
+  buyListCategory?: 'need' | 'want'
 }

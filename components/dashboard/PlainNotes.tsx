@@ -9,8 +9,6 @@ import { GlassIcon } from './ui'
 import { useDragSort } from '@/hooks/useDragSort'
 import { CopyToClipboardButton } from './CopyToClipboardButton'
 
-const truncate = (str: string, max = 50) => str.length > max ? str.slice(0, max) + '…' : str
-
 function renderNoteBody(body: string) {
   const lines = body.split(/\r?\n/)
   const content: React.ReactNode[] = []
@@ -157,7 +155,7 @@ export function PlainNotes({
   const openViewer = (note: PlainNote) => setViewing(note)
 
   return (
-    <div className='mt-8'>
+    <div className="notes-module">
       <div className="notes-module-header">
         <h3>Plain notes</h3>
         <button className="primary-button small" onClick={openAdd}><Plus /> Add note</button>
@@ -186,49 +184,47 @@ export function PlainNotes({
               onDrop={onDrop}
               onDragEnd={onDragEnd}
             >
-              <div className="note-card-top">
-                <GlassIcon tone="violet"><FileText /></GlassIcon>
-                <span className="note-tag" style={{ background: '#e7e4ff', color: '#7168db' }}>Note</span>
-                {note.archived && <span className="note-tag archived">Archived</span>}
-                <div className="note-actions" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    className="plain-note-drag-handle"
-                    draggable
-                    aria-label={`Drag to reorder ${note.title}`}
-                    title="Drag to reorder"
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = 'move'
-                      onDragStart(note.id)
-                    }}
-                    onDragEnd={onDragEnd}
-                  ><GripVertical /></button>
-                  <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={plainNotes.indexOf(note) === 0} onClick={() => moveNote(plainNotes.indexOf(note), -1)}><ArrowUp /></button>
-                  <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={plainNotes.indexOf(note) === plainNotes.length - 1} onClick={() => moveNote(plainNotes.indexOf(note), 1)}><ArrowDown /></button>
-                  <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
-                  <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
-                  <button type="button" aria-label="Edit note" onClick={() => openEdit(note)}><Pencil /></button>
-                  <button type="button" aria-label="Delete note" onClick={() => onDeletePlainNote(note.id)}><Trash2 /></button>
+              <div className="note-card-content">
+                <div className="note-card-heading">
+                  <div className="note-card-tags">
+                    {note.tags?.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}
+                    {note.archived && <span className="note-tag archived">Archived</span>}
+                  </div>
+                  <div className="note-card-copy-row" onClick={(event) => event.stopPropagation()}>
+                    <CopyToClipboardButton text={`${note.title}${note.body ? `\n\n${note.body}` : ''}`} label="note" />
+                  </div>
+                </div>
+                <h3>{note.title}</h3>
+                {note.body && <p className="plain-note-body">{note.body}</p>}
+                <div className="note-card-meta">
+                  <span className={note.due_date ? `note-due ${getNoteDueStatus(note.due_date)}` : ''}>
+                    {note.due_date ? <><Calendar /> {getNoteDueLabel(note.due_date)}</> : new Date(note.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+                  </span>
+                  {note.body && note.body.length > 50 && (
+                    <span className="plain-note-read-more"><Eye /> Read more</span>
+                  )}
                 </div>
               </div>
-              <h3>{note.title}</h3>
-              {note.body && (
-                <p className="plain-note-body" style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--muted)', lineHeight: 1.5 }}>
-                  {truncate(note.body)}
-                </p>
-              )}
-              {note.tags?.length > 0 && <div className="note-custom-tags">{note.tags.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}</div>}
-              <div className="note-meta" style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className={note.due_date ? `note-due ${getNoteDueStatus(note.due_date)}` : ''}>
-                  {note.due_date ? <><Calendar /> {getNoteDueLabel(note.due_date)}</> : new Date(note.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
-                </span>
-                {note.body && note.body.length > 50 && (
-                  <span style={{ fontSize: 9, color: '#7168db', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <Eye style={{ width: 9 }} /> Read more
-                  </span>
-                )}
+              <div className="note-actions note-card-actions" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="plain-note-drag-handle"
+                  draggable
+                  aria-label={`Drag to reorder ${note.title}`}
+                  title="Drag to reorder"
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = 'move'
+                    onDragStart(note.id)
+                  }}
+                  onDragEnd={onDragEnd}
+                ><GripVertical /></button>
+                <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={plainNotes.indexOf(note) === 0} onClick={() => moveNote(plainNotes.indexOf(note), -1)}><ArrowUp /></button>
+                <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={plainNotes.indexOf(note) === plainNotes.length - 1} onClick={() => moveNote(plainNotes.indexOf(note), 1)}><ArrowDown /></button>
+                <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
+                <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
+                <button type="button" aria-label="Edit note" title="Edit note" onClick={() => openEdit(note)}><Pencil /></button>
+                <button type="button" aria-label="Delete note" title="Delete note" onClick={() => onDeletePlainNote(note.id)}><Trash2 /></button>
               </div>
-              <div className="note-card-copy-row" onClick={(event) => event.stopPropagation()}><CopyToClipboardButton text={`${note.title}${note.body ? `\n\n${note.body}` : ''}`} label="note" showLabel /></div>
             </motion.article>
           ))}
         </AnimatePresence>

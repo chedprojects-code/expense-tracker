@@ -22,6 +22,7 @@ import { VaultView } from '@/components/vault/VaultView'
 import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
 import { RecurringPayments } from '@/components/dashboard/RecurringPayments'
 import type { DashboardSearchItem } from '@/components/dashboard/types'
+import { DEFAULT_NOTE_SEARCH_FILTERS, type NoteSearchFilters } from '@/lib/notes-utils'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown,
   CircleMinus, CirclePlus, CreditCard, Eye, EyeOff, MoreHorizontal, Pencil, Settings2, Sparkles, Target, Trash2,
@@ -31,7 +32,8 @@ import {
 export default function Page() {
   const {
     user, authLoading, signOut,
-    active, setActive, dark, setDark, showBalance, setShowBalance, dataLoading, actionError, setActionError,
+    active, setActive, dark, setDark, showBalance, setShowBalance, showSpendableBalance, setShowSpendableBalance,
+    dataLoading, actionError, setActionError, actionSuccess, setActionSuccess,
     viewMonth, viewYear, viewPeriodLabel, showMonthPicker, setShowMonthPicker, shiftMonth, pickMonth, setViewPeriod,
     showNotifications, setShowNotifications, showHelp, setShowHelp,
     showCategoryDetails, setShowCategoryDetails, showSpendingFlow, setShowSpendingFlow,
@@ -49,7 +51,7 @@ export default function Page() {
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
     excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
-    hiddenLenders, toggleHideLender, hiddenLendersTotal,
+    hiddenLenders, hiddenLendersTotal,
     futureExpenses, totalFutureExpenses,
     showFutureExpenseDialog, futureExpenseDraft, setFutureExpenseDraft, editingFutureExpense,
     openFutureExpense, closeFutureExpense, saveFutureExpense, removeFutureExpense,
@@ -63,10 +65,12 @@ export default function Page() {
     vaultAccounts, vaultTotal, hiddenVaultTotal, toggleVaultHidden,
     searchItems,
   } = useExpenseData()
-  const hasSpendableExclusions = excludedAccounts.length > 0 || excludedLenders.length > 0
+  const hasSpendableExclusions = excludedAccounts.length > 0 || excludedLenders.length > 0 || hiddenLenders.length > 0
+  const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
 
   const [notesTab, setNotesTab] = useState<'financial' | 'plain' | 'buylist'>('financial')
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
+  const [noteSearchFilters, setNoteSearchFilters] = useState<NoteSearchFilters>(DEFAULT_NOTE_SEARCH_FILTERS)
   const [transactionSearchRequest, setTransactionSearchRequest] = useState<{ id: string; nonce: number } | null>(null)
 
   const handleSelectSearchResult = (item: DashboardSearchItem) => {
@@ -78,6 +82,7 @@ export default function Page() {
       financialNote: 'financial', plainNote: 'plain', buyListItem: 'buylist',
     }
     if (tabMap[item.type]) setNotesTab(tabMap[item.type])
+    if (item.type === 'buyListItem' && item.buyListCategory) setBuyTab(item.buyListCategory)
     setTransactionSearchRequest(item.type === 'transaction'
       ? (previous) => ({ id: item.id, nonce: (previous?.nonce ?? 0) + 1 })
       : null)
@@ -100,6 +105,10 @@ export default function Page() {
           name={profile?.name ?? user.email?.split('@')[0] ?? ''}
           dark={dark}
           searchItems={searchItems}
+          notes={notes}
+          plainNotes={plainNotes}
+          noteSearchFilters={noteSearchFilters}
+          onNoteSearchFiltersChange={setNoteSearchFilters}
           onSelectSearchResult={handleSelectSearchResult}
           onHelp={() => setShowHelp(true)}
           onToggleDark={() => setDark(!dark)}
@@ -112,6 +121,12 @@ export default function Page() {
             <div role="alert" className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '10px 12px', borderRadius: 14, marginBottom: 10, color: '#b33', fontSize: 10 }}>
               <span>{actionError}</span>
               <button onClick={() => setActionError('')} aria-label="Dismiss error" style={{ background: 'none', color: 'inherit', fontWeight: 700 }}>Dismiss</button>
+            </div>
+          )}
+          {!actionError && actionSuccess && (
+            <div role="status" aria-live="polite" className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '10px 12px', borderRadius: 14, marginBottom: 10, color: '#14846f', fontSize: 10 }}>
+              <span>{actionSuccess}</span>
+              <button onClick={() => setActionSuccess('')} aria-label="Dismiss success message" style={{ background: 'none', color: 'inherit', fontWeight: 700 }}>Dismiss</button>
             </div>
           )}
           {dataLoading ? (
@@ -129,19 +144,28 @@ export default function Page() {
                     <div className="net-copy">
                       <p className="eyebrow light">
                         TOTAL NET WORTH
-                        <button className="eye" onClick={() => setShowBalance(!showBalance)} aria-label="Toggle">{showBalance ? '◉' : '○'}</button>
+                        <button className="eye" onClick={() => setShowBalance(!showBalance)} aria-label={showBalance ? 'Hide total net worth' : 'Show total net worth'}>
+                          {showBalance ? <Eye style={{ width: 12, height: 12 }} /> : <EyeOff style={{ width: 12, height: 12 }} />}
+                        </button>
                       </p>
                       <div className="net-value">{showBalance ? fmt(netWorth) : '••••••••'}</div>
                       {hasSpendableExclusions && (
                         <div className="net-planned">
                           <span>spendable (excl. savings)</span>
-                          <span style={{ color: dark ? '#8af0dc' : '#425f67' }}>{showBalance ? fmt(spendableWorth) : '••••'}</span>
+                          <span style={{ color: dark ? '#8af0dc' : '#425f67', display: 'flex', alignItems: 'center', gap: 5 }}>
+                            {showSpendableBalance ? fmt(spendableWorth) : '••••'}
+                            <button className="eye" onClick={() => setShowSpendableBalance(!showSpendableBalance)} aria-label={showSpendableBalance ? 'Hide spendable total' : 'Show spendable total'}>
+                              {showSpendableBalance ? <Eye style={{ width: 12, height: 12 }} /> : <EyeOff style={{ width: 12, height: 12 }} />}
+                            </button>
+                          </span>
                         </div>
                       )}
                       {totalFutureExpenses > 0 && (
                         <div className="net-planned">
                           <span>after future expenses</span>
-                          <span>{showBalance ? fmt(hasSpendableExclusions ? spendableAfterFuture : netAfterFuture) : '••••'}</span>
+                          <span>{hasSpendableExclusions
+                            ? showSpendableBalance ? fmt(spendableAfterFuture) : '••••'
+                            : showBalance ? fmt(netAfterFuture) : '••••'}</span>
                         </div>
                       )}
                       <div className="trend">
@@ -363,17 +387,17 @@ export default function Page() {
                                   Lent from {accounts.find((account) => account.id === lender.account_id)?.name ?? 'unlinked account'}
                                 </small>
                               </div>
-                              <strong className="lender-amount" style={{ color: hiddenLenders.includes(lender.id) ? 'var(--muted)' : undefined }}>
+                              <strong className="lender-amount" style={{ color: isLenderExcluded(lender.id) ? 'var(--muted)' : undefined }}>
                                 {hideLenderAmounts ? '••••' : fmt(lender.amount)}
                               </strong>
                               <div className="lender-actions">
                                 <button className="lender-repay-button" onClick={() => openLenderRepayment(lender)} aria-label={`Record repayment from ${lender.name}`}>Repay</button>
                                 <button
-                                  onClick={() => toggleHideLender(lender.id)}
-                                  title={hiddenLenders.includes(lender.id) ? 'Include in total' : 'Exclude from total'}
-                                  aria-label={hiddenLenders.includes(lender.id) ? `Include ${lender.name} in total` : `Exclude ${lender.name} from total`}
+                                  onClick={() => toggleExcludeLender(lender.id)}
+                                  title={isLenderExcluded(lender.id) ? 'Include in totals' : 'Exclude from totals'}
+                                  aria-label={isLenderExcluded(lender.id) ? `Include ${lender.name} in totals` : `Exclude ${lender.name} from totals`}
                                 >
-                                  {hiddenLenders.includes(lender.id)
+                                  {isLenderExcluded(lender.id)
                                     ? <CirclePlus style={{ width: 12, color: '#18ad99' }} />
                                     : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
                                 </button>
@@ -458,39 +482,7 @@ export default function Page() {
                     </motion.div>}
                   </AnimatePresence> */}
 
-                    {/* <SectionTitle
-                    eyebrow="SPENDING FLOW"
-                    title="Your activity"
-                    action={
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        <button className="icon-button" aria-label="View all activity" onClick={() => setShowSpendingFlow(true)}><MoreHorizontal /></button>
-                        <button className="icon-button" onClick={() => toggleCollapse('flow')} aria-label="Collapse">
-                          <ChevronDown style={{ width: 13, transform: collapsed['flow'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
-                        </button>
-                      </div>
-                    }
-                  />
-                  <AnimatePresence initial={false}>
-                    {!collapsed['flow'] && <motion.div key="flow" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
-                  <section className="glass-panel chart-card">
-                    <div className="chart-labels">
-                      <span><i className="dot income-dot" /> Income</span>
-                      <span><i className="dot expense-dot" /> Expenses</span>
-                    </div>
-                    <div className="chart">
-                      <div className="grid-lines"><i /><i /><i /><i /></div>
-                      <svg viewBox="0 0 500 150" preserveAspectRatio="none" aria-label="Spending flow chart">
-                        <path className="area" d={incArea} />
-                        <path className="line income-line" d={incLine} />
-                        <path className="line expense-line" d={expLine} />
-                      </svg>
-                    </div>
-                    <div className="chart-days">
-                      {dayLabels.map((d) => <span key={d}>{d}</span>)}
-                    </div>
-                  </section>
-                    </motion.div>}
-                  </AnimatePresence> */}
+               
 
                   {/* Savings Goal */}
                   <SectionTitle
@@ -580,6 +572,8 @@ export default function Page() {
                     onTabChange={setNotesTab}
                     buyTab={buyTab}
                     onBuyTabChange={setBuyTab}
+                    noteSearchFilters={noteSearchFilters}
+                    onNoteSearchFiltersChange={setNoteSearchFilters}
                   />
                 )}
 

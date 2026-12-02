@@ -39,9 +39,25 @@ export function useExpenseData() {
     if (!authLoading && !user) router.replace('/login')
   }, [user, authLoading, router])
 
+  const [actionError, setActionError] = useState('')
+  const [actionSuccess, setActionSuccess] = useState('')
+  const announceSuccess = useCallback((message: string) => {
+    setActionError('')
+    setActionSuccess(message)
+  }, [])
+  useEffect(() => {
+    if (!actionSuccess) return
+    const timeout = setTimeout(() => setActionSuccess(''), 4000)
+    return () => clearTimeout(timeout)
+  }, [actionSuccess])
+  useEffect(() => {
+    if (actionError) setActionSuccess('')
+  }, [actionError])
+
   // ── Persisted UI prefs ──────────────────────────────────────────────────────
   const [dark, setDark] = useLocalStorage('pref:dark', false)
   const [showBalance, setShowBalance] = useLocalStorage('pref:showBalance', true)
+  const [showSpendableBalance, setShowSpendableBalance] = useLocalStorage('pref:showSpendableBalance', showBalance)
   const [hideAccountAmounts, setHideAccountAmounts] = useLocalStorage('pref:hideAccountAmounts', false)
   const [hiddenAccountAmounts, setHiddenAccountAmounts] = useLocalStorage<string[]>('pref:hiddenAccountAmounts', [])
   const [hideLenderAmounts, setHideLenderAmounts] = useLocalStorage('pref:hideLenderAmounts', false)
@@ -55,10 +71,12 @@ export function useExpenseData() {
   }, [setCollapsed])
 
   const toggleExcludeAccount = useCallback((id: string) => {
+    const shouldInclude = excludedAccounts.includes(id)
     setExcludedAccounts((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      shouldInclude ? prev.filter((x) => x !== id) : [...prev, id]
     )
-  }, [setExcludedAccounts])
+    announceSuccess(shouldInclude ? 'Account included in spendable total.' : 'Account excluded from spendable total.')
+  }, [excludedAccounts, setExcludedAccounts, announceSuccess])
 
   const toggleHideAccountAmount = useCallback((id: string) => {
     setHiddenAccountAmounts((prev) =>
@@ -67,21 +85,18 @@ export function useExpenseData() {
   }, [setHiddenAccountAmounts])
 
   const toggleExcludeLender = useCallback((id: string) => {
-    setExcludedLenders((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    )
-  }, [setExcludedLenders])
-
-  const toggleHideLender = useCallback((id: string) => {
-    setHiddenLenders((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    )
-  }, [setHiddenLenders])
+    const shouldInclude = excludedLenders.includes(id) || hiddenLenders.includes(id)
+    const toggle = (prev: string[]) => shouldInclude
+      ? prev.filter((itemId) => itemId !== id)
+      : prev.includes(id) ? prev : [...prev, id]
+    setExcludedLenders(toggle)
+    setHiddenLenders(toggle)
+    announceSuccess(shouldInclude ? 'Lender included in totals.' : 'Lender excluded from totals.')
+  }, [excludedLenders, hiddenLenders, setExcludedLenders, setHiddenLenders, announceSuccess])
 
   // ── UI state ────────────────────────────────────────────────────────────────
   const [active, setActive] = useLocalStorage('pref:activeTab', 'Home')
   const [dataLoading, setDataLoading] = useState(true)
-  const [actionError, setActionError] = useState('')
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth())
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear())
   const [showMonthPicker, setShowMonthPicker] = useState(false)
@@ -265,9 +280,10 @@ export function useExpenseData() {
   const vaultAccounts = accounts.filter((a) => a.is_vault)
   const vaultTotal = vaultAccounts.reduce((sum, a) => sum + a.balance, 0)
   const hiddenVaultTotal = vaultAccounts.filter((a) => a.vault_hidden).reduce((sum, a) => sum + a.balance, 0)
-  const hiddenLendersTotal = lenders.filter((l) => hiddenLenders.includes(l.id)).reduce((sum, l) => sum + l.amount, 0)
+  const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
+  const hiddenLendersTotal = lenders.filter((l) => isLenderExcluded(l.id)).reduce((sum, l) => sum + l.amount, 0)
   const netWorth = accounts.reduce((sum, a) => sum + a.balance, 0) + totalLent - hiddenVaultTotal - hiddenLendersTotal
-  const spendableLent = lenders.filter((lender) => !excludedLenders.includes(lender.id)).reduce((sum, lender) => sum + lender.amount, 0)
+  const spendableLent = lenders.filter((lender) => !isLenderExcluded(lender.id)).reduce((sum, lender) => sum + lender.amount, 0)
   const spendableWorth = accounts.filter((a) => !excludedAccounts.includes(a.id) && !(a.is_vault && a.vault_hidden)).reduce((sum, a) => sum + a.balance, 0) + spendableLent
   const netAfterFuture = netWorth - totalFutureExpenses
   const spendableAfterFuture = spendableWorth - totalFutureExpenses
@@ -333,32 +349,35 @@ export function useExpenseData() {
       setNotes((prev) =>
         editingNote ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
       )
+      announceSuccess(editingNote ? 'Note updated.' : 'Note saved.')
       closeNote()
     } catch (err) {
       console.error('[saveNote]', err)
       setActionError('Could not save this note. Please try again.')
     }
-  }, [noteDraft, editingNote, user, closeNote, notes.length])
+  }, [noteDraft, editingNote, user, closeNote, notes.length, announceSuccess])
 
   const setFinancialNoteFlags = useCallback(async (id: string, updates: { pinned?: boolean; archived?: boolean }) => {
     try {
       const saved = await updateNoteFlags(id, updates)
       setNotes((prev) => prev.map((note) => note.id === saved.id ? saved : note))
+      announceSuccess('Note updated.')
     } catch (err) {
       console.error('[setFinancialNoteFlags]', err)
       setActionError('Could not update this note. Please try again.')
     }
-  }, [])
+  }, [announceSuccess])
 
   const removeNote = useCallback(async (id: string) => {
     try {
       await deleteNote(id)
       setNotes((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Note deleted.')
     } catch (err) {
       console.error('[removeNote]', err)
       setActionError('Could not delete this note. Please try again.')
     }
-  }, [])
+  }, [announceSuccess])
 
   // ── Accounts CRUD ───────────────────────────────────────────────────────────
   const openAccount = useCallback((account?: Account) => {
@@ -399,12 +418,13 @@ export function useExpenseData() {
       setAccounts((prev) =>
         editingAccount ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
       )
+      announceSuccess(editingAccount ? 'Account updated.' : 'Account added.')
       closeAccount()
     } catch (err) {
       console.error('[saveAccount]', err)
       setActionError('Could not save this account. Please try again.')
     }
-  }, [accountDraft, editingAccount, user, closeAccount])
+  }, [accountDraft, editingAccount, user, closeAccount, announceSuccess])
 
   const removeAccount = useCallback(async (id: string) => {
     const account = accounts.find((item) => item.id === id)
@@ -412,11 +432,12 @@ export function useExpenseData() {
     try {
       await deleteAccount(id)
       setAccounts((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Account deleted.')
     } catch (err) {
       console.error('[removeAccount]', err)
       setActionError('Could not delete this account. Please try again.')
     }
-  }, [accounts])
+  }, [accounts, announceSuccess])
 
   // ── Transactions ────────────────────────────────────────────────────────────
   const openTx = useCallback((type: 'income' | 'expense' | 'transfer' = 'expense', tx?: Transaction) => {
@@ -472,13 +493,14 @@ export function useExpenseData() {
       } else if (saved.account_id) {
         await refreshAccounts()
       }
+      announceSuccess(editingTx ? 'Transaction updated.' : 'Transaction recorded.')
       setShowTxDialog(false)
       setEditingTx(null)
     } catch (err) {
       console.error('[saveTx]', err)
       setActionError(err instanceof Error ? err.message : 'Could not save this transaction.')
     }
-  }, [txDraft, editingTx, user, setPreferredAccountId, refreshAccounts])
+  }, [txDraft, editingTx, user, setPreferredAccountId, refreshAccounts, announceSuccess])
 
   const removeTx = useCallback(async (id: string) => {
     try {
@@ -496,11 +518,12 @@ export function useExpenseData() {
           : expense))
       }
       await refreshAccounts()
+      announceSuccess('Transaction deleted.')
     } catch (err) {
       console.error('[removeTx]', err)
       setActionError(err instanceof Error ? err.message : 'Could not delete this transaction.')
     }
-  }, [transactions, futureExpenses, refreshAccounts])
+  }, [transactions, futureExpenses, refreshAccounts, announceSuccess])
 
   // ── Savings Goal ────────────────────────────────────────────────────────────
   const saveGoal = useCallback(async () => {
@@ -522,11 +545,12 @@ export function useExpenseData() {
       }
       await upsertSavingsGoal(updated)
       setGoal(updated)
+      announceSuccess(goal ? 'Savings goal updated.' : 'Savings goal saved.')
     } catch (err) {
       console.error('[saveGoal]', err)
       setActionError('Could not save your savings goal. Please try again.')
     }
-  }, [goalDraft, goal, user])
+  }, [goalDraft, goal, user, announceSuccess])
 
   // ── Profile ─────────────────────────────────────────────────────────────────
   const saveProfile = useCallback(async () => {
@@ -539,13 +563,14 @@ export function useExpenseData() {
       }
       await updateProfile(user.id, updates)
       setProfile((prev) => ({ ...prev, ...updates }))
+      announceSuccess('Profile updated.')
     } catch (err) {
       console.error('[saveProfile]', err)
       setActionError('Could not save your profile. Please try again.')
     } finally {
       setSavingProfile(false)
     }
-  }, [profileDraft, user])
+  }, [profileDraft, user, announceSuccess])
 
   // ── Lenders CRUD ────────────────────────────────────────────────────────────
   const openLender = useCallback((lender?: Lender) => {
@@ -578,6 +603,7 @@ export function useExpenseData() {
       setLenders((prev) =>
         editingLender ? prev.map((x) => x.id === saved.id ? saved : x) : [saved, ...prev]
       )
+      announceSuccess(editingLender ? 'Lender updated.' : 'Lender added.')
       closeLender()
       try {
         await refreshAccounts()
@@ -589,7 +615,7 @@ export function useExpenseData() {
       console.error('[saveLender]', err)
       setActionError('Could not save this lender. Please try again.')
     }
-  }, [lenderDraft, editingLender, user, closeLender, refreshAccounts])
+  }, [lenderDraft, editingLender, user, closeLender, refreshAccounts, announceSuccess])
 
   const openLenderRepayment = useCallback((lender: Lender) => {
     setLenderToRepay(lender)
@@ -606,6 +632,7 @@ export function useExpenseData() {
       await recordLenderRepaymentDb(lenderId, accountId)
       setLenders((prev) => prev.filter((item) => item.id !== lenderId))
       setLenderToRepay(null)
+      announceSuccess('Repayment recorded.')
       try {
         await refreshAccounts()
       } catch (refreshError) {
@@ -616,7 +643,7 @@ export function useExpenseData() {
       console.error('[saveLenderRepayment]', err)
       setActionError('Could not record this repayment. Please try again.')
     }
-  }, [lenders, user, refreshAccounts])
+  }, [lenders, user, refreshAccounts, announceSuccess])
 
   const removeLender = useCallback(async (id: string) => {
     const lender = lenders.find((item) => item.id === id)
@@ -624,11 +651,12 @@ export function useExpenseData() {
     try {
       await deleteLender(id)
       setLenders((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Lender deleted.')
     } catch (err) {
       console.error('[removeLender]', err)
       setActionError('Could not delete this lender. Please try again.')
     }
-  }, [lenders])
+  }, [lenders, announceSuccess])
 
   // ── Future Expenses CRUD ─────────────────────────────────────────────────────────
   const openFutureExpense = useCallback((item?: FutureExpense) => {
@@ -665,12 +693,13 @@ export function useExpenseData() {
       setFutureExpenses((prev) =>
         editingFutureExpense ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
       )
+      announceSuccess(editingFutureExpense ? 'Planned expense updated.' : 'Planned expense added.')
       closeFutureExpense()
     } catch (err) {
       console.error('[saveFutureExpense]', err)
       setActionError('Could not save this planned expense. Please try again.')
     }
-  }, [futureExpenseDraft, editingFutureExpense, user, closeFutureExpense])
+  }, [futureExpenseDraft, editingFutureExpense, user, closeFutureExpense, announceSuccess])
 
   const removeFutureExpense = useCallback(async (id: string) => {
     const item = futureExpenses.find((expense) => expense.id === id)
@@ -681,11 +710,12 @@ export function useExpenseData() {
     try {
       await deleteFutureExpense(id)
       setFutureExpenses((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Planned expense deleted.')
     } catch (err) {
       console.error('[removeFutureExpense]', err)
       setActionError('Could not delete this planned expense. Please try again.')
     }
-  }, [futureExpenses])
+  }, [futureExpenses, announceSuccess])
 
   const settleFutureExpenseAction = useCallback(async (id: string, amount: number, accountId: string | null) => {
     try {
@@ -699,12 +729,13 @@ export function useExpenseData() {
         setPreferredAccountId(accountId)
         await refreshAccounts()
       }
+      announceSuccess('Planned expense payment recorded.')
     } catch (err) {
       console.error('[settleFutureExpense]', err)
       setActionError(err instanceof Error ? err.message : 'Could not record this payment.')
       throw err
     }
-  }, [refreshAccounts, setPreferredAccountId])
+  }, [refreshAccounts, setPreferredAccountId, announceSuccess])
 
   // ── Buy List CRUD ───────────────────────────────────────────────────────────
   const addBuyListItem = useCallback(async (title: string, category: 'need' | 'want', price: number | null) => {
@@ -716,11 +747,12 @@ export function useExpenseData() {
     try {
       const saved = await insertBuyListItem({ user_id: user.id, title, category, price, bought: false, bought_at: null, sort_order: buyListItems.length })
       setBuyListItems((prev) => [...prev, saved])
+      announceSuccess('Item added to your list.')
     } catch (err) {
       console.error('[addBuyListItem]', err)
       setActionError('Could not add this buy-list item. Please try again.')
     }
-  }, [user, buyListItems.length])
+  }, [user, buyListItems.length, announceSuccess])
 
   const toggleBuyListItem = useCallback(async (id: string, bought: boolean) => {
     try {
@@ -729,6 +761,7 @@ export function useExpenseData() {
         setBuyListItems((prev) => prev.map((item) => item.id === id ? { ...item, bought: false, bought_at: null } : item))
         await refreshAccounts()
         await refreshTransactions()
+        announceSuccess('Item marked as not purchased.')
       } else {
         const item = buyListItems.find((buyItem) => buyItem.id === id)
         if (item) setPurchaseItem(item)
@@ -737,7 +770,7 @@ export function useExpenseData() {
       console.error('[toggleBuyListItem]', err)
       setActionError(err instanceof Error ? err.message : 'Could not update this buy-list item.')
     }
-  }, [buyListItems, refreshAccounts, refreshTransactions])
+  }, [buyListItems, refreshAccounts, refreshTransactions, announceSuccess])
 
   const saveBuyListPurchase = useCallback(async (amount: number, accountId: string | null) => {
     if (!purchaseItem) return
@@ -752,22 +785,24 @@ export function useExpenseData() {
         setPreferredAccountId(accountId)
         await refreshAccounts()
       }
+      announceSuccess('Purchase recorded.')
     } catch (err) {
       console.error('[saveBuyListPurchase]', err)
       setActionError(err instanceof Error ? err.message : 'Could not record this purchase.')
       throw err
     }
-  }, [purchaseItem, refreshAccounts, setPreferredAccountId])
+  }, [purchaseItem, refreshAccounts, setPreferredAccountId, announceSuccess])
 
   const editBuyListItem = useCallback(async (id: string, title: string, price: number | null, category: 'need' | 'want') => {
     try {
       await updateBuyListItem(id, { title, price, category })
       setBuyListItems((prev) => prev.map((x) => x.id === id ? { ...x, title, price, category } : x))
+      announceSuccess('Item updated.')
     } catch (err) {
       console.error('[editBuyListItem]', err)
       setActionError('Could not update this buy-list item. Please try again.')
     }
-  }, [])
+  }, [announceSuccess])
 
   const removeBuyListItem = useCallback(async (id: string) => {
     const item = buyListItems.find((buyItem) => buyItem.id === id)
@@ -777,11 +812,12 @@ export function useExpenseData() {
     try {
       await deleteBuyListItem(id)
       setBuyListItems((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Item deleted.')
     } catch (err) {
       console.error('[removeBuyListItem]', err)
       setActionError('Could not delete this buy-list item. Please try again.')
     }
-  }, [buyListItems])
+  }, [buyListItems, announceSuccess])
 
   const openRecurring = useCallback((rule?: RecurringTransaction) => {
     setActionError('')
@@ -818,33 +854,36 @@ export function useExpenseData() {
       setRecurringTransactions((prev) => editingRecurring
         ? prev.map((rule) => rule.id === saved.id ? saved : rule)
         : [...prev, saved].sort((a, b) => a.next_date.localeCompare(b.next_date)))
+      announceSuccess(editingRecurring ? 'Recurring reminder updated.' : 'Recurring reminder added.')
       closeRecurring()
     } catch (err) {
       console.error('[saveRecurring]', err)
       setActionError(err instanceof Error ? err.message : 'Could not save this recurring reminder.')
     }
-  }, [user, recurringDraft, editingRecurring, closeRecurring])
+  }, [user, recurringDraft, editingRecurring, closeRecurring, announceSuccess])
 
   const removeRecurring = useCallback(async (id: string) => {
     try {
       await deleteRecurringTransaction(id)
       setRecurringTransactions((prev) => prev.filter((rule) => rule.id !== id))
+      announceSuccess('Recurring reminder deleted.')
     } catch (err) {
       console.error('[removeRecurring]', err)
       setActionError('Could not delete this recurring reminder.')
     }
-  }, [])
+  }, [announceSuccess])
 
   const recordRecurring = useCallback(async (id: string) => {
     try {
       const transaction = await recordRecurringTransaction(id)
       setTransactions((prev) => [transaction, ...prev])
       await Promise.all([refreshRecurringTransactions(), refreshAccounts()])
+      announceSuccess('Recurring transaction recorded.')
     } catch (err) {
       console.error('[recordRecurring]', err)
       setActionError(err instanceof Error ? err.message : 'Could not record this recurring transaction.')
     }
-  }, [refreshRecurringTransactions, refreshAccounts])
+  }, [refreshRecurringTransactions, refreshAccounts, announceSuccess])
 
   const saveBudget = useCallback(async (category: string, amount: number, budgetId?: string) => {
     if (!user || !Number.isFinite(amount) || amount <= 0) throw new Error('Enter a budget greater than zero.')
@@ -861,23 +900,25 @@ export function useExpenseData() {
         ...prev.filter((budget) => budget.id !== saved.id && budget.category !== category),
         saved,
       ].sort((a, b) => a.category.localeCompare(b.category)))
+      announceSuccess('Budget saved.')
     } catch (err) {
       console.error('[saveBudget]', err)
       throw new Error('Could not save this budget. Please try again.')
     }
-  }, [user, viewYear, viewMonth, monthlyBudgets])
+  }, [user, viewYear, viewMonth, monthlyBudgets, announceSuccess])
 
   const removeBudget = useCallback(async (id: string) => {
     try {
       await deleteMonthlyBudget(id)
       setMonthlyBudgets((prev) => prev.filter((budget) => budget.id !== id))
+      announceSuccess('Budget deleted.')
     } catch (err) {
       console.error('[removeBudget]', err)
       const message = 'Could not delete this budget. Please try again.'
       setActionError(message)
       throw new Error(message)
     }
-  }, [])
+  }, [announceSuccess])
 
   // ── Plain Notes CRUD ──────────────────────────────────────────────────────────────
   const savePlainNote = useCallback(async (id: string | null, title: string, body: string, tags: string[], dueDate: string | null) => {
@@ -899,31 +940,34 @@ export function useExpenseData() {
       setPlainNotes((prev) =>
         id ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
       )
+      announceSuccess(id ? 'Note updated.' : 'Note saved.')
     } catch (err) {
       console.error('[savePlainNote]', err)
       setActionError('Could not save this note. Please try again.')
     }
-  }, [user, plainNotes])
+  }, [user, plainNotes, announceSuccess])
 
   const setPlainNoteFlags = useCallback(async (id: string, updates: { pinned?: boolean; archived?: boolean }) => {
     try {
       const saved = await updatePlainNoteFlags(id, updates)
       setPlainNotes((prev) => prev.map((note) => note.id === saved.id ? saved : note))
+      announceSuccess('Note updated.')
     } catch (err) {
       console.error('[setPlainNoteFlags]', err)
       setActionError('Could not update this note. Please try again.')
     }
-  }, [])
+  }, [announceSuccess])
 
   const removePlainNote = useCallback(async (id: string) => {
     try {
       await deletePlainNote(id)
       setPlainNotes((prev) => prev.filter((x) => x.id !== id))
+      announceSuccess('Note deleted.')
     } catch (err) {
       console.error('[removePlainNote]', err)
       setActionError('Could not delete this note. Please try again.')
     }
-  }, [])
+  }, [announceSuccess])
 
   // ── Reorder ─────────────────────────────────────────────────────────────────
   const reorderNotes = useCallback(async (reordered: Note[]) => {
@@ -931,36 +975,39 @@ export function useExpenseData() {
     setNotes(ordered)
     try {
       await updateNotesSortOrder(ordered.map((note) => ({ id: note.id, sort_order: note.sort_order })))
+      announceSuccess('Note order saved.')
     } catch (err) {
       console.error('[reorderNotes]', err)
       setActionError('Could not save the note order.')
       await refreshNotes()
     }
-  }, [refreshNotes])
+  }, [refreshNotes, announceSuccess])
 
   const reorderPlainNotes = useCallback(async (reordered: PlainNote[]) => {
     const ordered = reordered.map((note, index) => ({ ...note, sort_order: index }))
     setPlainNotes(ordered)
     try {
       await updatePlainNotesSortOrder(ordered.map((note) => ({ id: note.id, sort_order: note.sort_order })))
+      announceSuccess('Note order saved.')
     } catch (err) {
       console.error('[reorderPlainNotes]', err)
       setActionError('Could not save the note order.')
       await refreshPlainNotes()
     }
-  }, [refreshPlainNotes])
+  }, [refreshPlainNotes, announceSuccess])
 
   const reorderBuyListItems = useCallback(async (reordered: BuyListItem[]) => {
     const ordered = reordered.map((item, index) => ({ ...item, sort_order: index }))
     setBuyListItems(ordered)
     try {
       await updateBuyListSortOrder(ordered.map((item) => ({ id: item.id, sort_order: item.sort_order })))
+      announceSuccess('List order saved.')
     } catch (err) {
       console.error('[reorderBuyListItems]', err)
       setActionError('Could not save the buy-list order.')
       await refreshBuyList()
     }
-  }, [refreshBuyList])
+  }, [refreshBuyList, announceSuccess])
 
   // ── Search items ────────────────────────────────────────────────────────────
   const searchItems: DashboardSearchItem[] = [
@@ -970,7 +1017,14 @@ export function useExpenseData() {
     ...lenders.map((l) => ({ id: l.id, type: 'lender' as const, title: l.name, detail: l.note || 'lender', searchText: String(l.amount) })),
     ...futureExpenses.map((f) => ({ id: f.id, type: 'futureExpense' as const, title: f.title, detail: `${f.category} · due ${f.due_date}`, searchText: String(f.amount) })),
     ...plainNotes.map((p) => ({ id: p.id, type: 'plainNote' as const, title: p.title, detail: p.body.slice(0, 40), searchText: p.body })),
-    ...buyListItems.map((b) => ({ id: b.id, type: 'buyListItem' as const, title: b.title, detail: b.category, searchText: `${b.category} ${b.price ?? ''}` })),
+    ...buyListItems.map((b) => ({
+      id: b.id,
+      type: 'buyListItem' as const,
+      title: b.title,
+      detail: b.category === 'want' ? 'Wants' : 'Needs',
+      searchText: `${b.category} ${b.price ?? ''}`,
+      buyListCategory: b.category,
+    })),
     ...(goal ? [{ id: goal.id, type: 'goal' as const, title: goal.title, detail: `${goalPercent}% of target`, searchText: `${goal.current_amount} ${goal.target_amount}` }] : []),
   ]
 
@@ -979,11 +1033,12 @@ export function useExpenseData() {
     try {
       await updateAccountVaultVisibility(id, !currentHidden)
       setAccounts((prev) => prev.map((a) => a.id === id ? { ...a, vault_hidden: !currentHidden } : a))
+      announceSuccess(currentHidden ? 'Vault account included in net worth.' : 'Vault account excluded from net worth.')
     } catch (err) {
       console.error('[toggleVaultHidden]', err)
       setActionError('Could not update vault visibility.')
     }
-  }, [])
+  }, [announceSuccess])
 
   // ── Notifications ───────────────────────────────────────────────────────────
   const handleMarkRead = useCallback(async () => {
@@ -991,11 +1046,12 @@ export function useExpenseData() {
     try {
       await markNotificationsRead(user.id)
       setNotifications((prev) => prev.map((x) => ({ ...x, read: true })))
+      announceSuccess('Notifications marked as read.')
     } catch (err) {
       console.error('[handleMarkRead]', err)
       setActionError('Could not mark notifications as read.')
     }
-  }, [user])
+  }, [user, announceSuccess])
 
   return {
     // auth
@@ -1003,9 +1059,9 @@ export function useExpenseData() {
     // ui
     active, setActive,
     dark, setDark,
-    showBalance, setShowBalance,
+    showBalance, setShowBalance, showSpendableBalance, setShowSpendableBalance,
     dataLoading,
-    actionError, setActionError,
+    actionError, setActionError, actionSuccess, setActionSuccess,
     // month
     viewMonth, viewYear, viewPeriodLabel,
     showMonthPicker, setShowMonthPicker,
@@ -1041,7 +1097,7 @@ export function useExpenseData() {
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
     excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
-    hiddenLenders, toggleHideLender, hiddenLendersTotal,
+    hiddenLenders, hiddenLendersTotal,
     // lenders
     lenders, totalLent,
     showLenderDialog, lenderDraft, setLenderDraft, editingLender,

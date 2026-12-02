@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import type { InputHTMLAttributes } from 'react'
 import { formatAmountForInput, stripAmountFormatting } from '@/lib/amount-format'
 
@@ -12,7 +11,6 @@ type AmountInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'va
 }
 
 export function AmountInput({ value, onValueChange, min, step, ...inputProps }: AmountInputProps) {
-  const [focused, setFocused] = useState(false)
   const rawValue = stripAmountFormatting(value)
 
   const validate = (input: HTMLInputElement, raw: string) => {
@@ -38,20 +36,29 @@ export function AmountInput({ value, onValueChange, min, step, ...inputProps }: 
       {...inputProps}
       type="text"
       inputMode="decimal"
-      value={focused ? rawValue : formatAmountForInput(rawValue)}
+      value={formatAmountForInput(rawValue)}
       onFocus={(event) => {
         validate(event.currentTarget, rawValue)
-        setFocused(true)
       }}
       onChange={(event) => {
-        const nextValue = stripAmountFormatting(event.currentTarget.value)
+        const input = event.currentTarget
+        const cursor = input.selectionStart ?? input.value.length
+        const rawCursor = stripAmountFormatting(input.value.slice(0, cursor)).length
+        const nextValue = stripAmountFormatting(input.value)
         if (!/^-?\d*\.?\d*$/.test(nextValue)) return
-        validate(event.currentTarget, nextValue)
+        validate(input, nextValue)
         onValueChange(nextValue)
+        const nextDisplay = formatAmountForInput(nextValue)
+        let nextCursor = 0
+        let rawIndex = 0
+        while (nextCursor < nextDisplay.length && rawIndex < rawCursor) {
+          if (nextDisplay[nextCursor] !== ',') rawIndex += 1
+          nextCursor += 1
+        }
+        requestAnimationFrame(() => input.setSelectionRange(nextCursor, nextCursor))
       }}
       onBlur={(event) => {
         validate(event.currentTarget, rawValue)
-        setFocused(false)
       }}
     />
   )

@@ -9,11 +9,17 @@ import {
 } from 'lucide-react'
 import { GlassIcon, greeting } from './ui'
 import type { DashboardSearchItem } from './types'
+import { matchesNoteSearchFilters, type NoteSearchFilters, DEFAULT_NOTE_SEARCH_FILTERS } from '@/lib/notes-utils'
+import { type Note, type PlainNote } from '@/lib/supabase/db'
 
 export function DashboardHeader({
   name,
   dark,
   searchItems,
+  notes,
+  plainNotes,
+  noteSearchFilters,
+  onNoteSearchFiltersChange,
   onSelectSearchResult,
   onHelp,
   onToggleDark,
@@ -22,24 +28,52 @@ export function DashboardHeader({
   name: string
   dark: boolean
   searchItems: DashboardSearchItem[]
+  notes: Note[]
+  plainNotes: PlainNote[]
+  noteSearchFilters: NoteSearchFilters
+  onNoteSearchFiltersChange: (filters: NoteSearchFilters) => void
   onSelectSearchResult: (item: DashboardSearchItem) => void
   onHelp: () => void
   onToggleDark: () => void
   onSettings: () => void
 }) {
-  const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const query = noteSearchFilters.query
   const normalizedQuery = query.trim().toLocaleLowerCase()
-  const results = normalizedQuery.length < 2
+  const allNotes = [...notes, ...plainNotes]
+  const allTags = [...new Set(allNotes.flatMap((note) => note.tags ?? []))]
+    .sort((a, b) => a.localeCompare(b))
+  const statusCounts = {
+    active: allNotes.filter((note) => !note.archived).length,
+    pinned: allNotes.filter((note) => note.pinned && !note.archived).length,
+    archived: allNotes.filter((note) => note.archived).length,
+    all: allNotes.length,
+  }
+  const matchingNoteIds = new Set([
+    ...notes.filter((note) => matchesNoteSearchFilters(note, noteSearchFilters)).map((note) => `financialNote-${note.id}`),
+    ...plainNotes.filter((note) => matchesNoteSearchFilters(note, noteSearchFilters)).map((note) => `plainNote-${note.id}`),
+  ])
+  const hasNoteFilters = noteSearchFilters.status !== 'active'
+    || Boolean(noteSearchFilters.tag)
+    || noteSearchFilters.due !== 'all'
+  const showResults = normalizedQuery.length > 0 || hasNoteFilters
+  const results = !showResults
     ? []
-    : searchItems.filter((item) =>
-      `${item.title} ${item.detail} ${item.searchText ?? ''} ${item.type}`.toLocaleLowerCase().includes(normalizedQuery)
-    ).slice(0, 8)
+    : searchItems.filter((item) => {
+      if (item.type === 'financialNote' || item.type === 'plainNote') {
+        return matchingNoteIds.has(`${item.type}-${item.id}`)
+      }
+      if (normalizedQuery.length < 2) return false
+      return `${item.title} ${item.detail} ${item.searchText ?? ''} ${item.type}`
+        .toLocaleLowerCase().includes(normalizedQuery)
+    }).slice(0, 8)
+  const hasActiveFilters = Boolean(
+    normalizedQuery || noteSearchFilters.tag || noteSearchFilters.due !== 'all' || noteSearchFilters.status !== 'active'
+  )
 
   const selectResult = (item: DashboardSearchItem) => {
     onSelectSearchResult(item)
-    setQuery('')
     setSearchOpen(false)
   }
 
@@ -64,7 +98,6 @@ export function DashboardHeader({
               <button aria-label={searchOpen ? 'Close search' : 'Search'} aria-expanded={searchOpen} onClick={() => {
                 if (searchOpen) {
                   setSearchOpen(false)
-                  setQuery('')
                 } else {
                   setSearchOpen(true)
                 }
@@ -76,19 +109,85 @@ export function DashboardHeader({
             <input
               ref={searchInputRef}
               aria-label="Search your data"
-              placeholder="Search your data"
+              placeholder="Search accounts, notes, transactions..."
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => onNoteSearchFiltersChange({ ...noteSearchFilters, query: event.target.value })}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && results[0]) {
                   event.preventDefault()
                   selectResult(results[0])
                 }
-                if (event.key === 'Escape') setQuery('')
+                if (event.key === 'Escape') setSearchOpen(false)
               }}
             />
-            {normalizedQuery.length >= 2 && (
-              <div className="top-search-results" role="listbox" aria-label="Search results">
+            {query && (
+              <button
+                type="button"
+                className="top-search-clear-query"
+                aria-label="Clear search"
+                onClick={() => onNoteSearchFiltersChange({ ...noteSearchFilters, query: '' })}
+              ><X /></button>
+            )}
+            <div className="top-search-panel">
+              <div className="top-search-note-filters">
+                <div className="top-search-filter-heading">
+                  <strong>Notes filters</strong>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => onNoteSearchFiltersChange(DEFAULT_NOTE_SEARCH_FILTERS)}
+                    >Clear filters</button>
+                  )}
+                </div>
+                <div className="notes-status-filters" role="group" aria-label="Filter notes by status">
+                  {([
+                    ['active', 'Active'],
+                    ['pinned', 'Pinned'],
+                    ['archived', 'Archived'],
+                    ['all', 'All notes'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={`notes-status-filter${noteSearchFilters.status === value ? ' active' : ''}`}
+                      aria-pressed={noteSearchFilters.status === value}
+                      onClick={() => onNoteSearchFiltersChange({ ...noteSearchFilters, status: value })}
+                    >
+                      <span>{label}</span>
+                      <small>{statusCounts[value]}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="notes-filter-options">
+                  <label>
+                    <span>Tag</span>
+                    <select
+                      aria-label="Filter notes by tag"
+                      value={noteSearchFilters.tag}
+                      onChange={(event) => onNoteSearchFiltersChange({ ...noteSearchFilters, tag: event.target.value })}
+                    >
+                      <option value="">All tags</option>
+                      {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Due date</span>
+                    <select
+                      aria-label="Filter notes by due date"
+                      value={noteSearchFilters.due}
+                      onChange={(event) => onNoteSearchFiltersChange({
+                        ...noteSearchFilters,
+                        due: event.target.value as NoteSearchFilters['due'],
+                      })}
+                    >
+                      <option value="all">Any due date</option>
+                      <option value="soon">Due in 7 days</option>
+                      <option value="overdue">Overdue</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              {showResults && <div className="top-search-results" role="listbox" aria-label="Search results">
                 {results.length === 0 ? (
                   <p className="top-search-empty">No matching data found</p>
                 ) : results.map((item) => (
@@ -103,8 +202,8 @@ export function DashboardHeader({
                     <small>{item.detail || item.type}</small>
                   </button>
                 ))}
-              </div>
-            )}
+              </div>}
+            </div>
           </div>}
         </div>
       </div>

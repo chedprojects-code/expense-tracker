@@ -1,9 +1,8 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { AlarmClock, Search, ShoppingCart, StickyNote, WalletCards } from 'lucide-react'
+import { AlarmClock, ShoppingCart, StickyNote, WalletCards } from 'lucide-react'
 import { type BuyListItem, type Note, type PlainNote } from '@/lib/supabase/db'
-import { getNoteDueStatus } from '@/lib/notes-utils'
+import { getNoteDueStatus, matchesNoteSearchFilters, type NoteSearchFilters } from '@/lib/notes-utils'
 import { SectionTitle } from './ui'
 import { BuyListContent } from './BuyListContent'
 import { FinancialNotes } from './FinancialNotes'
@@ -31,6 +30,8 @@ export function NotesView({
   onTabChange,
   buyTab,
   onBuyTabChange,
+  noteSearchFilters,
+  onNoteSearchFiltersChange,
 }: {
   notes: Note[]
   onAdd: () => void
@@ -53,33 +54,14 @@ export function NotesView({
   onTabChange: (tab: 'financial' | 'plain' | 'buylist') => void
   buyTab: 'need' | 'want'
   onBuyTabChange: (tab: 'need' | 'want') => void
+  noteSearchFilters: NoteSearchFilters
+  onNoteSearchFiltersChange: (filters: NoteSearchFilters) => void
 }) {
-  const [query, setQuery] = useState('')
-  const [tagFilter, setTagFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'active' | 'pinned' | 'archived' | 'all'>('active')
-  const [dueFilter, setDueFilter] = useState<'all' | 'overdue' | 'soon'>('all')
   const notesInTab = tab === 'financial' ? notes : plainNotes
-  const allTags = useMemo(
-    () => [...new Set(notesInTab.flatMap((note) => note.tags ?? []))]
-      .sort((a, b) => a.localeCompare(b)),
-    [notesInTab]
-  )
-  const normalizedQuery = query.trim().toLocaleLowerCase()
-  const matchesFilters = (note: Note | PlainNote) => {
-    if (statusFilter === 'active' && note.archived) return false
-    if (statusFilter === 'archived' && !note.archived) return false
-    if (statusFilter === 'pinned' && (!note.pinned || note.archived)) return false
-    if (tagFilter && !(note.tags ?? []).some((tag) => tag.toLocaleLowerCase() === tagFilter.toLocaleLowerCase())) return false
-    if (dueFilter === 'overdue' && getNoteDueStatus(note.due_date) !== 'overdue') return false
-    if (dueFilter === 'soon' && !['today', 'soon'].includes(getNoteDueStatus(note.due_date))) return false
-    if (!normalizedQuery) return true
-    const text = 'amount' in note
-      ? `${note.title} ${note.category} ${note.tags?.join(' ') ?? ''} ${note.amount} ${note.amount_max ?? ''} ${note.due_date}`
-      : `${note.title} ${note.body} ${note.tags?.join(' ') ?? ''} ${note.due_date ?? ''}`
-    return text.toLocaleLowerCase().includes(normalizedQuery)
-  }
-  const filteredNotes = notes.filter(matchesFilters).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sort_order - b.sort_order)
-  const filteredPlainNotes = plainNotes.filter(matchesFilters).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sort_order - b.sort_order)
+  const filteredNotes = notes.filter((note) => matchesNoteSearchFilters(note, noteSearchFilters))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sort_order - b.sort_order)
+  const filteredPlainNotes = plainNotes.filter((note) => matchesNoteSearchFilters(note, noteSearchFilters))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sort_order - b.sort_order)
   const mergeVisibleOrder = <T extends { id: string }>(reorderedVisible: T[], allItems: T[]) => {
     const visibleIds = new Set(reorderedVisible.map((item) => item.id))
     let visibleIndex = 0
@@ -95,20 +77,11 @@ export function NotesView({
       : ['today', 'soon'].includes(getNoteDueStatus(note.due_date))
   ))
   const emptyMessage = notesInTab.length > 0 ? 'No notes match these filters.' : undefined
-  const showNoteFilters = tab !== 'buylist'
-  const allNotes = notesInTab
-  const statusCounts = {
-    active: allNotes.filter((note) => !note.archived).length,
-    pinned: allNotes.filter((note) => note.pinned && !note.archived).length,
-    archived: allNotes.filter((note) => note.archived).length,
-    all: allNotes.length,
-  }
-  const hasActiveFilters = Boolean(query.trim() || tagFilter || dueFilter !== 'all' || statusFilter !== 'active')
 
   return (
     <section className="notes-page">
       <SectionTitle eyebrow="NOTES" title="" />
-      {showNoteFilters && (overdueCount > 0 || upcomingCount > 0) && (
+      {(overdueCount > 0 || upcomingCount > 0) && (
         <div className="notes-reminder-banner" role="status">
           <AlarmClock />
           <div>
@@ -116,8 +89,11 @@ export function NotesView({
             <span>{overdueCount} overdue · {upcomingCount} due in the next 7 days</span>
           </div>
           <button type="button" onClick={() => {
-            setStatusFilter('active')
-            setDueFilter(reminderFilter)
+            onNoteSearchFiltersChange({
+              ...noteSearchFilters,
+              status: 'active',
+              due: reminderFilter,
+            })
             onTabChange(hasFinancialReminder ? 'financial' : 'plain')
           }}>Review</button>
         </div>
@@ -135,61 +111,6 @@ export function NotesView({
           <StickyNote style={{ width: 15 }} /> Plain
         </button>
       </div>
-
-      {showNoteFilters && (
-        <div className="notes-filter-panel">
-          <div className="notes-filter-topline">
-            <label className="notes-search">
-              <Search />
-              <input aria-label="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, content, or tags" />
-            </label>
-            {hasActiveFilters && (
-              <button type="button" className="notes-clear-filters" onClick={() => {
-                setQuery('')
-                setTagFilter('')
-                setStatusFilter('active')
-                setDueFilter('all')
-              }}>Clear filters</button>
-            )}
-          </div>
-          <div className="notes-status-filters" role="group" aria-label="Filter notes by status">
-            {([
-              ['active', 'Active'],
-              ['pinned', 'Pinned'],
-              ['archived', 'Archived'],
-              ['all', 'All notes'],
-            ] as const).map(([value, label]) => (
-              <button
-                type="button"
-                key={value}
-                className={`notes-status-filter${statusFilter === value ? ' active' : ''}`}
-                aria-pressed={statusFilter === value}
-                onClick={() => setStatusFilter(value)}
-              >
-                <span>{label}</span>
-                <small>{statusCounts[value]}</small>
-              </button>
-            ))}
-          </div>
-          <div className="notes-filter-options">
-            <label>
-              <span>Tag</span>
-              <select aria-label="Filter notes by tag" value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-                <option value="">All tags</option>
-                {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>Due date</span>
-              <select aria-label="Filter notes by due date" value={dueFilter} onChange={(e) => setDueFilter(e.target.value as typeof dueFilter)}>
-                <option value="all">Any due date</option>
-                <option value="soon">Due in 7 days</option>
-                <option value="overdue">Overdue</option>
-              </select>
-            </label>
-          </div>
-        </div>
-      )}
 
       {tab === 'financial' && (
         <FinancialNotes

@@ -1,6 +1,35 @@
 import { formatLocalDate, parseLocalDate } from '@/lib/date-utils'
+import { type Note, type PlainNote } from '@/lib/supabase/db'
 
 export type NoteDueStatus = 'overdue' | 'today' | 'soon' | 'later' | 'none'
+export type NoteSearchFilters = {
+  query: string
+  status: 'active' | 'pinned' | 'archived' | 'all'
+  tag: string
+  due: 'all' | 'overdue' | 'soon'
+}
+
+export const DEFAULT_NOTE_SEARCH_FILTERS: NoteSearchFilters = {
+  query: '',
+  status: 'active',
+  tag: '',
+  due: 'all',
+}
+
+export function matchesNoteSearchFilters(note: Note | PlainNote, filters: NoteSearchFilters): boolean {
+  if (filters.status === 'active' && note.archived) return false
+  if (filters.status === 'archived' && !note.archived) return false
+  if (filters.status === 'pinned' && (!note.pinned || note.archived)) return false
+  if (filters.tag && !(note.tags ?? []).some((tag) => tag.toLocaleLowerCase() === filters.tag.toLocaleLowerCase())) return false
+  if (filters.due === 'overdue' && getNoteDueStatus(note.due_date) !== 'overdue') return false
+  if (filters.due === 'soon' && !['today', 'soon'].includes(getNoteDueStatus(note.due_date))) return false
+  const query = filters.query.trim().toLocaleLowerCase()
+  if (!query) return true
+  const text = 'amount' in note
+    ? `${note.title} ${note.category} ${note.tags?.join(' ') ?? ''} ${note.amount} ${note.amount_max ?? ''} ${note.due_date}`
+    : `${note.title} ${note.body} ${note.tags?.join(' ') ?? ''} ${note.due_date ?? ''}`
+  return text.toLocaleLowerCase().includes(query)
+}
 
 export function parseNoteTags(value: string): string[] {
   const seen = new Set<string>()
