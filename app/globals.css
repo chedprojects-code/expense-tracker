@@ -675,6 +675,7 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
     height: 38px;
     margin: 0 10px 24px;
     background: url('/logo2.png') center / contain no-repeat;
+    border-radius: 10px;
   }
 
   .dark-mode .bottom-nav {
