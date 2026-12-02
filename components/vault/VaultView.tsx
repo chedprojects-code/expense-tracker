@@ -9,7 +9,9 @@ import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
 interface VaultViewProps {
   accounts: Account[]
   hideAmounts: boolean
+  hiddenAccountAmounts: string[]
   onToggleHideAmounts: () => void
+  onToggleAccountAmount: (id: string) => void
   onToggleVaultHidden: (id: string, current: boolean) => void
   onAdd: () => void
   onEdit: (acc: Account) => void
@@ -19,7 +21,9 @@ interface VaultViewProps {
 export function VaultView({
   accounts,
   hideAmounts,
+  hiddenAccountAmounts,
   onToggleHideAmounts,
+  onToggleAccountAmount,
   onToggleVaultHidden,
   onAdd,
   onEdit,
@@ -142,11 +146,21 @@ export function VaultView({
                   </div>
 
                   <strong style={{ fontSize: 13, color: acc.vault_hidden ? 'var(--muted)' : '#7168db', flexShrink: 0 }}>
-                    {hideAmounts || acc.vault_hidden ? '••••' : fmt(acc.balance)}
+                    {hideAmounts || hiddenAccountAmounts.includes(acc.id) ? '••••' : fmt(acc.balance)}
                   </strong>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                  <button
+                    onClick={() => onToggleAccountAmount(acc.id)}
+                    title={hiddenAccountAmounts.includes(acc.id) ? `Show ${acc.name} amount` : `Hide ${acc.name} amount`}
+                    aria-label={hiddenAccountAmounts.includes(acc.id) ? `Show ${acc.name} amount` : `Hide ${acc.name} amount`}
+                    style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', borderRadius: 9, background: 'var(--surface)', border: '1px solid var(--line)', color: 'var(--muted)', cursor: 'pointer' }}
+                  >
+                    {hiddenAccountAmounts.includes(acc.id)
+                      ? <EyeOff style={{ width: 11, color: '#d878a1' }} />
+                      : <Eye style={{ width: 11 }} />}
+                  </button>
                   <button
                     onClick={() => onToggleVaultHidden(acc.id, acc.vault_hidden)}
                     title={acc.vault_hidden ? 'Show in dashboard total' : 'Hide from dashboard total'}

@@ -45,7 +45,7 @@ export default function Page() {
     lenders, totalLent,
     showLenderDialog, lenderDraft, setLenderDraft, editingLender, openLender, closeLender, saveLender, removeLender,
     lenderToRepay, openLenderRepayment, closeLenderRepayment, saveLenderRepayment,
-    hideAccountAmounts, setHideAccountAmounts,
+    hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
     excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
@@ -67,6 +67,7 @@ export default function Page() {
 
   const [notesTab, setNotesTab] = useState<'financial' | 'plain' | 'buylist'>('financial')
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
+  const [transactionSearchRequest, setTransactionSearchRequest] = useState<{ id: string; nonce: number } | null>(null)
 
   const handleSelectSearchResult = (item: DashboardSearchItem) => {
     const sectionMap: Record<string, string> = {
@@ -77,6 +78,9 @@ export default function Page() {
       financialNote: 'financial', plainNote: 'plain', buyListItem: 'buylist',
     }
     if (tabMap[item.type]) setNotesTab(tabMap[item.type])
+    setTransactionSearchRequest(item.type === 'transaction'
+      ? (previous) => ({ id: item.id, nonce: (previous?.nonce ?? 0) + 1 })
+      : null)
     if (item.date) {
       const date = parseLocalDate(item.date)
       setViewPeriod(date.getMonth(), date.getFullYear())
@@ -293,9 +297,12 @@ export default function Page() {
                           <small className="account-card-purpose">{acc.purpose}{acc.annual_interest > 0 ? ` · ${acc.annual_interest}% p.a.` : ''}</small>
                           <div className="account-card-balance">
                             <span>Current balance</span>
-                            <strong>{hideAccountAmounts ? '••••' : fmt(acc.balance)}</strong>
+                            <strong>{hideAccountAmounts || hiddenAccountAmounts.includes(acc.id) ? '••••' : fmt(acc.balance)}</strong>
                           </div>
                           <div className="account-card-actions">
+                              <button className="account-action-button" onClick={() => toggleHideAccountAmount(acc.id)} title={hiddenAccountAmounts.includes(acc.id) ? `Show ${acc.name} amount` : `Hide ${acc.name} amount`} aria-label={hiddenAccountAmounts.includes(acc.id) ? `Show ${acc.name} amount` : `Hide ${acc.name} amount`}>
+                                {hiddenAccountAmounts.includes(acc.id) ? <EyeOff style={{ width: 12, color: '#d878a1' }} /> : <Eye style={{ width: 12, color: 'var(--muted)' }} />}
+                              </button>
                               <button className="account-action-button" onClick={() => toggleExcludeAccount(acc.id)} title={excludedAccounts.includes(acc.id) ? 'Include in spendable total' : 'Exclude from spendable total'} aria-label={excludedAccounts.includes(acc.id) ? `Include ${acc.name} in spendable total` : `Exclude ${acc.name} from spendable total`}>
                                 {excludedAccounts.includes(acc.id) ? <CirclePlus style={{ width: 12, color: '#18ad99' }} /> : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
                               </button>
@@ -527,7 +534,9 @@ export default function Page() {
                   <VaultView
                     accounts={accounts}
                     hideAmounts={hideAccountAmounts}
+                    hiddenAccountAmounts={hiddenAccountAmounts}
                     onToggleHideAmounts={() => setHideAccountAmounts(!hideAccountAmounts)}
+                    onToggleAccountAmount={toggleHideAccountAmount}
                     onToggleVaultHidden={toggleVaultHidden}
                     onAdd={openAccount}
                     onEdit={openAccount}
@@ -577,6 +586,7 @@ export default function Page() {
                   <InsightsView
                     stats={stats}
                     transactions={transactions}
+                    transactionSearchRequest={transactionSearchRequest}
                     accounts={accounts}
                     month={viewMonth}
                     year={viewYear}

@@ -107,7 +107,7 @@ export function NotesView({
 
   return (
     <section className="notes-page">
-      <SectionTitle eyebrow="NOTES" title="Your notes" />
+      <SectionTitle eyebrow="NOTES" title="" />
       {showNoteFilters && (overdueCount > 0 || upcomingCount > 0) && (
         <div className="notes-reminder-banner" role="status">
           <AlarmClock />

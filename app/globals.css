@@ -1253,6 +1253,9 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
 .transaction-history-amount.expense { color: #d878a1; }
 .transaction-history-amount.transfer { color: #7168db; }
 .transaction-history-empty { margin: 9px 0; color: var(--muted); font-size: 11px; }
+.transaction-history-pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 6px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+.transaction-history-page-button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 10px; cursor: pointer; }
+.transaction-history-page-button:disabled { opacity: .45; cursor: not-allowed; }
 
 :root { --card-background: #fbfcfd; --card-border: #e1e5eb; --card-shadow: 0 5px 16px rgba(32,45,70,.045); }
 .dark-mode { --card-background: #1d2030; --card-border: rgba(255,255,255,.1); --card-shadow: 0 6px 18px rgba(0,0,0,.14); }

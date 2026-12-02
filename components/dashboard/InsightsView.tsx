@@ -1,16 +1,20 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
 import { calcStats, fmt, type Account, type Transaction } from '@/lib/supabase/db'
 import { GlassIcon, SectionTitle, toneColors } from './ui'
 import { BudgetManager } from './BudgetManager'
 import type { MonthlyBudget } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
 
-export function InsightsView({ stats, transactions, accounts, month, year, budgets, onSaveBudget, onDeleteBudget }: {
+const TRANSACTIONS_PER_PAGE = 10
+
+export function InsightsView({ stats, transactions, transactionSearchRequest, accounts, month, year, budgets, onSaveBudget, onDeleteBudget }: {
   stats: ReturnType<typeof calcStats>
   transactions: Transaction[]
+  transactionSearchRequest: { id: string; nonce: number } | null
   accounts: Account[]
   month: number
   year: number
@@ -18,12 +22,32 @@ export function InsightsView({ stats, transactions, accounts, month, year, budge
   onSaveBudget: (category: string, amount: number, budgetId?: string) => Promise<void>
   onDeleteBudget: (id: string) => Promise<void>
 }) {
+  const [transactionPage, setTransactionPage] = useState(1)
   const monthTxns = transactions.filter((transaction) => {
     const date = parseLocalDate(transaction.date)
     return date.getMonth() === month && date.getFullYear() === year
   })
+  const targetTransactionIndex = transactionSearchRequest
+    ? monthTxns.findIndex((transaction) => transaction.id === transactionSearchRequest.id)
+    : -1
+  const totalPages = Math.max(1, Math.ceil(monthTxns.length / TRANSACTIONS_PER_PAGE))
+  const currentPage = Math.min(transactionPage, totalPages)
+  const visibleTransactions = monthTxns.slice(
+    (currentPage - 1) * TRANSACTIONS_PER_PAGE,
+    currentPage * TRANSACTIONS_PER_PAGE,
+  )
   const topExpense = stats.allCategories[0]
   const net = stats.income.rawAmount - stats.expenses.rawAmount
+
+  useEffect(() => {
+    setTransactionPage(1)
+  }, [month, year])
+
+  useEffect(() => {
+    if (targetTransactionIndex >= 0) {
+      setTransactionPage(Math.floor(targetTransactionIndex / TRANSACTIONS_PER_PAGE) + 1)
+    }
+  }, [targetTransactionIndex, transactionSearchRequest?.nonce])
 
   return (
     <section className="notes-page">
@@ -88,7 +112,7 @@ export function InsightsView({ stats, transactions, accounts, month, year, budge
           <div className="transaction-history-list">
             {monthTxns.length === 0
               ? <p className="transaction-history-empty">No transactions this month.</p>
-              : monthTxns.map((tx) => (
+              : visibleTransactions.map((tx) => (
                 <div key={tx.id} id={`search-result-transaction-${tx.id}`} className="transaction-history-row">
                   <div className="transaction-history-copy">
                     <p>{tx.description || tx.category}</p>
@@ -105,6 +129,27 @@ export function InsightsView({ stats, transactions, accounts, month, year, budge
               ))
             }
           </div>
+          {monthTxns.length > TRANSACTIONS_PER_PAGE && (
+            <nav className="transaction-history-pagination" aria-label="Transaction history pages">
+              <button
+                type="button"
+                className="transaction-history-page-button"
+                onClick={() => setTransactionPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft style={{ width: 14 }} /> Previous
+              </button>
+              <span aria-live="polite">Page {currentPage} of {totalPages}</span>
+              <button
+                type="button"
+                className="transaction-history-page-button"
+                onClick={() => setTransactionPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next <ChevronRight style={{ width: 14 }} />
+              </button>
+            </nav>
+          )}
         </div>
       </section>
     </section>

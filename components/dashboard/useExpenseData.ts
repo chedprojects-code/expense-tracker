@@ -43,6 +43,7 @@ export function useExpenseData() {
   const [dark, setDark] = useLocalStorage('pref:dark', false)
   const [showBalance, setShowBalance] = useLocalStorage('pref:showBalance', true)
   const [hideAccountAmounts, setHideAccountAmounts] = useLocalStorage('pref:hideAccountAmounts', false)
+  const [hiddenAccountAmounts, setHiddenAccountAmounts] = useLocalStorage<string[]>('pref:hiddenAccountAmounts', [])
   const [hideLenderAmounts, setHideLenderAmounts] = useLocalStorage('pref:hideLenderAmounts', false)
   const [collapsed, setCollapsed] = useLocalStorage<Record<string, boolean>>('pref:collapsed', {})
   const [excludedAccounts, setExcludedAccounts] = useLocalStorage<string[]>('pref:excludedAccounts', [])
@@ -58,6 +59,12 @@ export function useExpenseData() {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     )
   }, [setExcludedAccounts])
+
+  const toggleHideAccountAmount = useCallback((id: string) => {
+    setHiddenAccountAmounts((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+  }, [setHiddenAccountAmounts])
 
   const toggleExcludeLender = useCallback((id: string) => {
     setExcludedLenders((prev) =>
@@ -1029,7 +1036,7 @@ export function useExpenseData() {
     // derived
     stats, chart, netWorth, netAfterFuture, spendableWorth, spendableAfterFuture, goalPercent, unreadCount,
     // ui prefs
-    hideAccountAmounts, setHideAccountAmounts,
+    hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
     preferredAccountId,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
