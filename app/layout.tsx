@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   generator: 'ched',
 
   icons: {
-    icon: '/logo.png',
-    apple: '/logo.png',
+    icon: '/logo2.png',
+    apple: '/logo2.png',
   },
 }
 
