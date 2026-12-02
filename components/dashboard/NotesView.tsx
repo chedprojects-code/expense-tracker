@@ -127,11 +127,12 @@ export function NotesView({
         <button className={tab === 'financial' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('financial')}>
           <WalletCards style={{ width: 15 }} /> Financial
         </button>
-        <button className={tab === 'plain' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('plain')} >
-          <StickyNote style={{ width: 15 }} /> Plain
-        </button>
-        <button className={tab === 'buylist' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('buylist')} style={{ marginLeft: 'auto' }}>
+       
+        <button className={tab === 'buylist' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('buylist')}>
           <ShoppingCart style={{ width: 15 }} /> Buy List
+        </button>
+         <button className={tab === 'plain' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('plain')}  style={{ marginLeft: 'auto' }}>
+          <StickyNote style={{ width: 15 }} /> Plain
         </button>
       </div>
 

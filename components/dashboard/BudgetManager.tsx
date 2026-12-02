@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Pencil, Save, Trash2, X } from 'lucide-react'
 import { fmt, type MonthlyBudget, type Transaction } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
+import { AmountInput } from '@/components/ui/AmountInput'
 import { SectionTitle } from './ui'
 
 const COMMON_EXPENSE_CATEGORIES = [
@@ -120,7 +121,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
         </label>
         <label>
           <span>Monthly limit</span>
-          <input aria-label="Budget amount" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" />
+          <AmountInput aria-label="Budget amount" min={0.01} step={0.01} value={amount} onValueChange={setAmount} placeholder="Enter amount" />
         </label>
         <div className="budget-form-actions">
           <button className="primary-button" type="submit" disabled={saving} style={{ margin: 0 }}>

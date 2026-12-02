@@ -24,7 +24,7 @@ import { RecurringPayments } from '@/components/dashboard/RecurringPayments'
 import type { DashboardSearchItem } from '@/components/dashboard/types'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown,
-  CreditCard, Eye, EyeOff, MoreHorizontal, Pencil, Settings2, Sparkles, Target, Trash2,
+  CircleMinus, CirclePlus, CreditCard, Eye, EyeOff, MoreHorizontal, Pencil, Settings2, Sparkles, Target, Trash2,
   TrendingUp, WalletCards, Loader2, HandCoins, CalendarClock, ShieldCheck,
 } from 'lucide-react'
 
@@ -248,7 +248,7 @@ export default function Page() {
                     title=""
                     action={
                       <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <button className="icon-button" onClick={() => setHideAccountAmounts(!hideAccountAmounts)} aria-label="Toggle account amounts">
+                        <button className="icon-button" onClick={() => setHideAccountAmounts(!hideAccountAmounts)} aria-label={hideAccountAmounts ? 'Show account amounts' : 'Hide account amounts'}>
                           {hideAccountAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
                         </button>
                         <button className="text-button" onClick={() => openAccount()}>+ Add <ChevronRight /></button>
@@ -293,11 +293,11 @@ export default function Page() {
                           <small className="account-card-purpose">{acc.purpose}{acc.annual_interest > 0 ? ` · ${acc.annual_interest}% p.a.` : ''}</small>
                           <div className="account-card-balance">
                             <span>Current balance</span>
-                            <strong>{hideAccountAmounts || excludedAccounts.includes(acc.id) ? '••••' : fmt(acc.balance)}</strong>
+                            <strong>{hideAccountAmounts ? '••••' : fmt(acc.balance)}</strong>
                           </div>
                           <div className="account-card-actions">
-                              <button className="account-action-button" onClick={() => toggleExcludeAccount(acc.id)} title={excludedAccounts.includes(acc.id) ? 'Include in total' : 'Exclude from total'} aria-label={excludedAccounts.includes(acc.id) ? `Include ${acc.name} in total` : `Exclude ${acc.name} from total`}>
-                                {excludedAccounts.includes(acc.id) ? <EyeOff style={{ width: 11, color: '#d878a1' }} /> : <Eye style={{ width: 11, color: 'var(--muted)' }} />}
+                              <button className="account-action-button" onClick={() => toggleExcludeAccount(acc.id)} title={excludedAccounts.includes(acc.id) ? 'Include in spendable total' : 'Exclude from spendable total'} aria-label={excludedAccounts.includes(acc.id) ? `Include ${acc.name} in spendable total` : `Exclude ${acc.name} from spendable total`}>
+                                {excludedAccounts.includes(acc.id) ? <CirclePlus style={{ width: 12, color: '#18ad99' }} /> : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
                               </button>
                               <button className="account-action-button" onClick={() => openAccount(acc)} title={`Edit ${acc.name}`} aria-label={`Edit ${acc.name}`}><Pencil style={{ width: 12, color: 'var(--muted)' }} /></button>
                               <button className="account-action-button" onClick={() => removeAccount(acc.id)} title={`Delete ${acc.name}`} aria-label={`Delete ${acc.name}`}><Trash2 style={{ width: 12, color: 'var(--muted)' }} /></button>
@@ -352,7 +352,7 @@ export default function Page() {
                             <span className="eyebrow">TOTAL OWED</span>
                             <strong style={{ color: '#18ad99' }}>{hideLenderAmounts ? '••••' : fmt(totalLent - hiddenLendersTotal)}</strong>
                             {hiddenLendersTotal > 0 && (
-                              <small style={{ color: 'var(--muted)', marginLeft: 6 }}>({fmt(hiddenLendersTotal)} hidden)</small>
+                              <small style={{ color: 'var(--muted)', marginLeft: 6 }}>({hideLenderAmounts ? '••••' : fmt(hiddenLendersTotal)} excluded)</small>
                             )}
                           </div>
                           {lenders.map((lender) => (
@@ -366,18 +366,18 @@ export default function Page() {
                                 </small>
                               </div>
                               <strong className="lender-amount" style={{ color: hiddenLenders.includes(lender.id) ? 'var(--muted)' : undefined }}>
-                                {hideLenderAmounts || hiddenLenders.includes(lender.id) ? '••••' : fmt(lender.amount)}
+                                {hideLenderAmounts ? '••••' : fmt(lender.amount)}
                               </strong>
                               <div className="lender-actions">
                                 <button className="lender-repay-button" onClick={() => openLenderRepayment(lender)} aria-label={`Record repayment from ${lender.name}`}>Repay</button>
                                 <button
                                   onClick={() => toggleHideLender(lender.id)}
-                                  title={hiddenLenders.includes(lender.id) ? 'Reveal from net worth' : 'Hide from net worth'}
-                                  aria-label={hiddenLenders.includes(lender.id) ? `Reveal ${lender.name}` : `Hide ${lender.name} from net worth`}
+                                  title={hiddenLenders.includes(lender.id) ? 'Include in total' : 'Exclude from total'}
+                                  aria-label={hiddenLenders.includes(lender.id) ? `Include ${lender.name} in total` : `Exclude ${lender.name} from total`}
                                 >
                                   {hiddenLenders.includes(lender.id)
-                                    ? <EyeOff style={{ width: 11, color: '#d878a1' }} />
-                                    : <Eye style={{ width: 11, color: 'var(--muted)' }} />}
+                                    ? <CirclePlus style={{ width: 12, color: '#18ad99' }} />
+                                    : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
                                 </button>
                                 <button onClick={() => openLender(lender)}><Pencil style={{ width: 11 }} /></button>
                                 <button onClick={() => removeLender(lender.id)}><Trash2 style={{ width: 11 }} /></button>

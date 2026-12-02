@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { createClient } from '@/lib/supabase/client'
+import { AmountInput } from '@/components/ui/AmountInput'
 import { Plus, Pencil, Trash2, Banknote, X, Loader2 } from 'lucide-react'
 
 type BankAccount = {
@@ -356,10 +357,9 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Balance</label>
-                  <input
-                    type="text"
+                  <AmountInput
                     value={balance}
-                    onChange={(e) => setBalance(e.target.value)}
+                    onValueChange={setBalance}
                     placeholder="0"
                     className="w-full p-3 border rounded-lg"
                   />
@@ -449,10 +449,9 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">Balance</label>
-                  <input
-                    type="text"
+                  <AmountInput
                     value={balance}
-                    onChange={(e) => setBalance(e.target.value)}
+                    onValueChange={setBalance}
                     className="w-full p-3 border rounded-lg"
                   />
                 </div>

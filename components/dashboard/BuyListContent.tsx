@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus, Save, ShoppingCart, Sparkles, X } from 'lucide-react'
 import { type BuyListItem } from '@/lib/supabase/db'
+import { AmountInput } from '@/components/ui/AmountInput'
 import { NeedsTab } from './NeedsTab'
 import { WantsTab } from './WantsTab'
 
@@ -66,11 +67,10 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
           placeholder={`Add a ${buyTab}...`}
           className="buy-input"
         />
-        <input
+        <AmountInput
           value={price}
-          onChange={(e) => setPrice(e.target.value)}
+          onValueChange={setPrice}
           placeholder="Price"
-          inputMode="decimal"
           className="buy-input buy-price-input"
         />
         <button className="buy-add-btn" onClick={handleAdd} disabled={!title.trim()}>
@@ -93,7 +93,7 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
                 <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} placeholder="Item name" autoFocus />
               </label>
               <label style={{ marginTop: 12 }}>Price (optional)
-                <input value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder="0" inputMode="decimal" />
+                <AmountInput value={editPrice} onValueChange={setEditPrice} placeholder="0" />
               </label>
               <label style={{ marginTop: 12 }}>Category
                 <select value={editCategory} onChange={(e) => setEditCategory(e.target.value as 'need' | 'want')}>

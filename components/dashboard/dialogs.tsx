@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { motion } from 'framer-motion'
 import { Loader2, Save, X } from 'lucide-react'
+import { AmountInput } from '@/components/ui/AmountInput'
 import type { NoteDraft, AccountDraft, TxDraft, LenderDraft, FutureExpenseDraft, RecurringDraft } from './types'
 import { fmt, type Account, type BuyListItem, type FutureExpense, type Lender } from '@/lib/supabase/db'
 import { BANK_LOGOS, getBankLogoUrl, isAccountImage, uploadBankLogos } from '@/lib/bank-logos'
@@ -34,9 +35,9 @@ export function NoteDialog({ open, draft, setDraft, onSave, onClose, isEditing }
         <p className="eyebrow">{isEditing ? 'EDIT NOTE' : 'NEW NOTE'}</p>
         <h2>{isEditing ? 'Update your note' : 'What do you need to remember?'}</h2>
         <label>Title<input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Flight tickets" /></label>
-        <label>Min Amount (NGN)<input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="85000" inputMode="decimal" /></label>
+        <label>Min Amount (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="85000" /></label>
         <label style={{ color: 'var(--muted)', fontSize: 11 }}>Max Amount — optional, if unsure of exact price
-          <input type="number" min={draft.amount || '0.01'} step="0.01" value={draft.amount_max} onChange={(e) => setDraft({ ...draft, amount_max: e.target.value })} placeholder="e.g. 100000" inputMode="decimal" />
+          <AmountInput min={Math.max(Number(draft.amount) || 0.01, 0.01)} step={0.01} value={draft.amount_max} onValueChange={(amount_max) => setDraft({ ...draft, amount_max })} placeholder="e.g. 100000" />
         </label>
         <label>Due Date<input required type="date" value={draft.due_date} onChange={(e) => setDraft({ ...draft, due_date: e.target.value })} /></label>
         <label>Tags
@@ -116,7 +117,7 @@ export function AccountDialog({ open, draft, setDraft, onSave, onClose, isEditin
         <h2>{isEditing ? 'Update account' : 'Add an account'}</h2>
         <label>Account name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. OPay" /></label>
         <label>Purpose<input value={draft.purpose} onChange={(e) => setDraft({ ...draft, purpose: e.target.value })} placeholder="e.g. Airtime & Bills" /></label>
-        <label>Balance (NGN)<input required type="number" step="0.01" value={draft.balance} onChange={(e) => setDraft({ ...draft, balance: e.target.value })} placeholder="0" inputMode="decimal" /></label>
+        <label>Balance (NGN)<AmountInput required step={0.01} value={draft.balance} onValueChange={(balance) => setDraft({ ...draft, balance })} placeholder="0" /></label>
         <label>Annual Interest Rate (%)<input type="number" min="0" step="0.01" value={draft.annual_interest} onChange={(e) => setDraft({ ...draft, annual_interest: e.target.value })} placeholder="e.g. 12.5" inputMode="decimal" /></label>
         <label>Bank image
           <select
@@ -227,7 +228,7 @@ export function TxDialog({ open, draft, setDraft, onSave, onClose, isEditing, ac
             <option value="transfer" disabled={accounts.length < 2}>Transfer{accounts.length < 2 ? ' (add two accounts first)' : ''}</option>
           </select>
         </label>
-        <label>Amount (NGN)<input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="0" inputMode="decimal" /></label>
+        <label>Amount (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
         {draft.type === 'transfer' ? (
           <>
             <label>From account
@@ -319,7 +320,7 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
         <p className="eyebrow">RECORD PURCHASE</p>
         <h2>{item.title}</h2>
         <label>Amount paid (NGN)
-          <input required type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+          <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} />
         </label>
         <label>Paid from
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -381,7 +382,7 @@ export function FutureExpensePaymentDialog({ open, item, accounts, initialAccoun
         <p className="eyebrow">PAY PLANNED EXPENSE</p>
         <h2>{item.title}</h2>
         <label>Amount paid (NGN)
-          <input required type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+          <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} />
         </label>
         <label>Paid from
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
@@ -424,7 +425,7 @@ export function RecurringDialog({ open, draft, setDraft, accounts, onSave, onClo
             </select>
           </label>
           <label>Amount (NGN)
-            <input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} inputMode="decimal" />
+            <AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} />
           </label>
           <label>Category
             <select required value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
@@ -480,7 +481,7 @@ export function LenderDialog({ open, draft, setDraft, onSave, onClose, isEditing
         <p className="eyebrow">{isEditing ? 'EDIT LENDER' : 'NEW LENDER'}</p>
         <h2>{isEditing ? 'Update lender' : 'Who owes you?'}</h2>
         <label>Name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. John Doe" /></label>
-        <label>Amount Owed (NGN)<input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="0" inputMode="decimal" /></label>
+        <label>Amount Owed (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
         <label>Lent from account
           <select required value={draft.account_id} onChange={(e) => setDraft({ ...draft, account_id: e.target.value })}>
             <option value="">Choose account</option>
@@ -574,7 +575,7 @@ export function FutureExpenseDialog({ open, draft, setDraft, onSave, onClose, is
         <p className="eyebrow">{isEditing ? 'EDIT FUTURE EXPENSE' : 'NEW FUTURE EXPENSE'}</p>
         <h2>{isEditing ? 'Update planned expense' : 'What will you spend on?'}</h2>
         <label>Title<input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Rent, Electricity" /></label>
-        <label>Amount (NGN)<input required type="number" min="0.01" step="0.01" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="0" inputMode="decimal" /></label>
+        <label>Amount (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
         <label>Due Date<input required type="date" value={draft.due_date} onChange={(e) => setDraft({ ...draft, due_date: e.target.value })} /></label>
         <label>Category
           <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>

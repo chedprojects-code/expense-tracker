@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { CreditCard, Loader2, LogOut, Save } from 'lucide-react'
 import { type SavingsGoal } from '@/lib/supabase/db'
 import type { GoalDraft } from '@/components/dashboard/types'
+import { AmountInput } from '@/components/ui/AmountInput'
 import { GlassIcon, SectionTitle } from './ui'
 
 export function SettingsView({ profileDraft, setProfileDraft, onSaveProfile, savingProfile, goalDraft, setGoalDraft, onSaveGoal, goal, goalPercent, onSignOut }: {
@@ -49,10 +50,10 @@ export function SettingsView({ profileDraft, setProfileDraft, onSaveProfile, sav
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {/* <input value={goalDraft.title} onChange={(e) => setGoalDraft({ ...goalDraft, title: e.target.value })} placeholder="Goal title" style={inputStyle} /> */}
-          <div className="money-input"><span>Current</span><input value={goalDraft.current} onChange={(e) => setGoalDraft({ ...goalDraft, current: e.target.value })} inputMode="decimal" placeholder="0" /></div>
+          <div className="money-input"><span>Current</span><AmountInput min={0} step={0.01} value={goalDraft.current} onValueChange={(current) => setGoalDraft({ ...goalDraft, current })} placeholder="0" /></div>
           <div className="money-input">
             <span>Target</span>
-            <input value={goalDraft.target} onChange={(e) => setGoalDraft({ ...goalDraft, target: e.target.value })} inputMode="decimal" placeholder="100000" />
+            <AmountInput min={0.01} step={0.01} value={goalDraft.target} onValueChange={(target) => setGoalDraft({ ...goalDraft, target })} placeholder="100000" />
             <button onClick={onSaveGoal} aria-label="Save goal"><Save /></button>
           </div>
         </div>

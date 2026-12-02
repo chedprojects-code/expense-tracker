@@ -4,6 +4,8 @@ import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { createClient } from '@/lib/supabase/client'
+import { AmountInput } from '@/components/ui/AmountInput'
+import { stripAmountFormatting } from '@/lib/amount-format'
 import { Plus, Pencil, Trash2, Calendar, Clock, ArrowRightLeft, X, Loader2, FileText } from 'lucide-react'
 
 type Note = {
@@ -101,6 +103,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
   const saveNote = async (isEditing: boolean = false) => {
     if (!title.trim() || !amount.trim() || !dueDate.trim()) return
     if (!user) return
+    const normalizedAmount = stripAmountFormatting(amount.trim())
 
     setLoading(true)
     setError('')
@@ -114,7 +117,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
           .from('notes')
           .update({
             title: title.trim(),
-            amount: amount.trim(),
+            amount: normalizedAmount,
             dueDate,
             category,
             note: note.trim() || null,
@@ -126,7 +129,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
 
         setNotes(prev => prev.map(n =>
           n.id === editingNote.id
-            ? { ...n, title: title.trim(), amount: amount.trim(), dueDate, category, note: note.trim() || undefined, updatedAt: now }
+            ? { ...n, title: title.trim(), amount: normalizedAmount, dueDate, category, note: note.trim() || undefined, updatedAt: now }
             : n
         ))
 
@@ -137,7 +140,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
         const { error } = await supabase.from('notes').insert({
           user_id: user.id,
           title: title.trim(),
-          amount: amount.trim(),
+          amount: normalizedAmount,
           dueDate,
           category,
           note: note.trim() || null,
@@ -151,7 +154,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
           {
             id: Math.random().toString(36).substr(2, 9),
             title: title.trim(),
-            amount: amount.trim(),
+            amount: normalizedAmount,
             dueDate,
             category,
             note: note.trim() || undefined,
@@ -201,7 +204,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
   const startEdit = (n: Note) => {
     setEditingNote(n)
     setTitle(n.title)
-    setAmount(n.amount)
+    setAmount(stripAmountFormatting(n.amount))
     setDueDate(n.dueDate)
     setCategory(n.category)
     setNoteText(n.note || '')
@@ -251,10 +254,9 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Amount</label>
-        <input
-          type="text"
+        <AmountInput
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={setAmount}
           placeholder="0"
           className="w-full p-3 border rounded-lg"
         />
