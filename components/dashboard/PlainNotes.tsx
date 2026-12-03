@@ -162,7 +162,7 @@ export function PlainNotes({
       </div>
       <div className="notes-list">
         <AnimatePresence>
-          {plainNotes.map((note) => (
+          {plainNotes.map((note, noteIndex) => (
             <motion.article
               layout key={note.id}
               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
@@ -218,8 +218,8 @@ export function PlainNotes({
                   }}
                   onDragEnd={onDragEnd}
                 ><GripVertical /></button>
-                <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={plainNotes.indexOf(note) === 0} onClick={() => moveNote(plainNotes.indexOf(note), -1)}><ArrowUp /></button>
-                <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={plainNotes.indexOf(note) === plainNotes.length - 1} onClick={() => moveNote(plainNotes.indexOf(note), 1)}><ArrowDown /></button>
+              <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={noteIndex === 0} onClick={() => moveNote(noteIndex, -1)}><ArrowUp /></button>
+              <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={noteIndex === plainNotes.length - 1} onClick={() => moveNote(noteIndex, 1)}><ArrowDown /></button>
                 <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
                 <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
                 <button type="button" aria-label="Edit note" title="Edit note" onClick={() => openEdit(note)}><Pencil /></button>

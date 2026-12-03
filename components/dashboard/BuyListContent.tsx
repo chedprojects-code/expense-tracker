@@ -61,7 +61,7 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
   }
 
   return (
-    <div className='mt-8'>
+    <div className="notes-module">
       <div className="notes-tabs buy-list-tabs">
         <button type="button" className={buyTab === 'need' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('need')}>
           <ShoppingCart style={{ width: 13 }} /> Needs

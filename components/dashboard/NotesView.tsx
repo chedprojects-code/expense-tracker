@@ -102,13 +102,16 @@ export function NotesView({
       <div className="notes-tabs">
         <button className={tab === 'financial' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('financial')}>
           <WalletCards style={{ width: 15 }} /> Financial
+          {notes.length > 0 && <span style={{ fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 999, background: tab === 'financial' ? 'rgba(255,255,255,.25)' : 'rgba(113,104,219,.12)', color: tab === 'financial' ? '#fff' : '#7168db', marginLeft: 2 }}>{notes.length}</span>}
         </button>
        
         <button className={tab === 'buylist' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('buylist')}>
           <ShoppingCart style={{ width: 15 }} /> Buy List
+          {buyListItems.length > 0 && <span style={{ fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 999, background: tab === 'buylist' ? 'rgba(255,255,255,.25)' : 'rgba(113,104,219,.12)', color: tab === 'buylist' ? '#fff' : '#7168db', marginLeft: 2 }}>{buyListItems.length}</span>}
         </button>
-         <button className={tab === 'plain' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('plain')}  style={{ marginLeft: 'auto' }}>
+         <button className={tab === 'plain' ? 'notes-tab active' : 'notes-tab'} onClick={() => onTabChange('plain')} style={{ marginLeft: 'auto' }}>
           <StickyNote style={{ width: 15 }} /> Plain
+          {plainNotes.length > 0 && <span style={{ fontSize: 9, fontWeight: 800, padding: '1px 5px', borderRadius: 999, background: tab === 'plain' ? 'rgba(255,255,255,.25)' : 'rgba(113,104,219,.12)', color: tab === 'plain' ? '#fff' : '#7168db', marginLeft: 2 }}>{plainNotes.length}</span>}
         </button>
       </div>
 

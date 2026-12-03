@@ -77,6 +77,14 @@ export function VaultView({
             </strong>
           </div>
         </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <span style={{ fontSize: 9, color: 'var(--muted)', fontWeight: 700 }}>{vaultAccounts.length} account{vaultAccounts.length !== 1 ? 's' : ''}</span>
+          {vaultAccounts.some((a) => a.annual_interest > 0) && (
+            <span style={{ fontSize: 9, color: '#18ad99', fontWeight: 700 }}>
+              avg {(vaultAccounts.filter((a) => a.annual_interest > 0).reduce((s, a) => s + a.annual_interest, 0) / vaultAccounts.filter((a) => a.annual_interest > 0).length).toFixed(1)}% p.a.
+            </span>
+          )}
+        </div>
 
       </motion.div>
 
@@ -105,7 +113,9 @@ export function VaultView({
                     ? '1px solid rgba(216,120,161,.2)'
                     : '1px solid rgba(113,104,219,.18)',
                   opacity: acc.vault_hidden ? 0.72 : 1,
+                  transition: 'transform .18s ease, box-shadow .18s ease',
                 }}
+                whileHover={{ y: -2, boxShadow: '0 14px 32px rgba(75,70,150,.12)' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{

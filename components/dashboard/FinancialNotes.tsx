@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, GripVertical, Pencil, Pin, Plus, Trash2, WalletCards } from 'lucide-react'
 import { fmt, type Note } from '@/lib/supabase/db'
 import { getNoteDueLabel, getNoteDueStatus } from '@/lib/notes-utils'
@@ -51,9 +51,11 @@ export function FinancialNotes({
             <strong>{fmt(notesTotal)}</strong>
           </div>
         )}
+        <AnimatePresence>
         {notes.map((note, index) => (
           <motion.article
             layout key={note.id}
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
             className={`glass-panel note-card financial-note-card${dragId.current === note.id ? ' dragging' : ''}`}
             id={`search-result-financialNote-${note.id}`}
             draggable
@@ -108,6 +110,7 @@ export function FinancialNotes({
             </div>
           </motion.article>
         ))}
+        </AnimatePresence>
         {notes.length === 0 && (
           <div className="empty-notes glass-panel">
             <WalletCards />

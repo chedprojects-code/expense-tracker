@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { Pencil, Save, Trash2, X } from 'lucide-react'
 import { fmt, type MonthlyBudget, type Transaction } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
@@ -43,6 +44,12 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
   const totalBudget = budgets.reduce((sum, budget) => sum + budget.amount, 0)
   const totalSpent = budgets.reduce((sum, budget) => sum + (spentByCategory.get(budget.category) ?? 0), 0)
   const totalRemaining = totalBudget - totalSpent
+
+  const today = new Date()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const dayOfMonth = today.getMonth() === month && today.getFullYear() === year ? today.getDate() : daysInMonth
+  const projectedSpend = dayOfMonth > 0 ? Math.round((totalSpent / dayOfMonth) * daysInMonth) : totalSpent
+  const projectedOver = projectedSpend > totalBudget
 
   const resetForm = () => {
     setEditingBudget(null)
@@ -109,6 +116,13 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
         </div>
       </div>
 
+      {projectedOver && totalBudget > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 10px', padding: '9px 12px', borderRadius: 12, background: 'rgba(240,160,75,.1)', border: '1px solid rgba(240,160,75,.25)', fontSize: 10, color: '#f0a04b' }}>
+          <span style={{ fontSize: 14 }}>⚡</span>
+          <span>At this pace you'll spend <strong>{fmt(projectedSpend)}</strong> — {fmt(projectedSpend - totalBudget)} over budget by month end.</span>
+        </div>
+      )}
+
       <form className="glass-panel budget-form" onSubmit={submit}>
         <label>
           <span>Category</span>
@@ -154,6 +168,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
                     <strong>{budget.category}</strong>
                     <small>{fmt(spent)} spent of {fmt(budget.amount)}</small>
                   </div>
+                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: overBudget ? '#d878a122' : percent >= 80 ? '#f0a04b22' : '#18ad9922', color: overBudget ? '#d878a1' : percent >= 80 ? '#f0a04b' : '#18ad99', marginRight: 4 }}>{percent}%</span>
                   <div className="budget-card-actions">
                     <button type="button" aria-label={`Edit ${budget.category} budget`} title="Edit budget" onClick={() => editBudget(budget)}>
                       <Pencil style={{ width: 14 }} />
@@ -164,7 +179,12 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
                   </div>
                 </div>
                 <div className="progress">
-                  <i style={{ display: 'block', height: '100%', width: `${Math.min(percent, 100)}%`, borderRadius: 9, background: overBudget ? '#d878a1' : percent >= 80 ? '#f0a04b' : '#18ad99' }} />
+                  <motion.i
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(percent, 100)}%` }}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
+                    style={{ display: 'block', height: '100%', borderRadius: 9, background: overBudget ? '#d878a1' : percent >= 80 ? '#f0a04b' : '#18ad99' }}
+                  />
                 </div>
                 <small className={`budget-status ${overBudget ? 'over' : ''}`}>
                   {overBudget ? `Over budget by ${fmt(spent - budget.amount)}` : percent >= 80 ? 'Close to your limit' : `${fmt(budget.amount - spent)} remaining`}
