@@ -98,8 +98,8 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
           <strong>{fmt(totalBudget)}</strong>
         </div>
         <div className="glass-panel budget-summary-card">
-          <span style={{ color: '#d878a1' }}>Spent so far</span>
-          <strong>{fmt(totalSpent)}</strong>
+          <span>Spent so far</span>
+          <strong  style={{ color: '#d878a1' }}>{fmt(totalSpent)}</strong>
         </div>
         <div className="glass-panel budget-summary-card">
           <span>{totalRemaining < 0 ? 'Over budget' : 'Remaining'}</span>
