@@ -158,7 +158,7 @@ export function PlainNotes({
     <div className="notes-module">
       <div className="notes-module-header">
         <h3>Plain notes</h3>
-        <button className="primary-button small note-add-icon-button" aria-label="Add plain note" title="Add plain note" onClick={openAdd}><Plus /></button>
+        <button className="buy-tab-add" aria-label="Add plain note" title="Add plain note" onClick={openAdd}><Plus /></button>
       </div>
       <div className="notes-list">
         <AnimatePresence>

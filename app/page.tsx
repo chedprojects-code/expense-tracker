@@ -151,7 +151,7 @@ export default function Page() {
                       <div className="net-value">{showBalance ? fmt(netWorth) : '••••••••'}</div>
                       {hasSpendableExclusions && (
                         <div className="net-planned">
-                          <span>spendable (excl. savings)</span>
+                          <span>spendable</span>
                           <span style={{ color: dark ? '#8af0dc' : '#425f67', display: 'flex', alignItems: 'center', gap: 5 }}>
                             {showSpendableBalance ? fmt(spendableWorth) : '••••'}
                             <button className="eye" onClick={() => setShowSpendableBalance(!showSpendableBalance)} aria-label={showSpendableBalance ? 'Hide spendable total' : 'Show spendable total'}>
@@ -184,16 +184,14 @@ export default function Page() {
                   {/* Overview with month filter */}
                   <SectionTitle
                     eyebrow="OVERVIEW"
-                    title={stats.period}
+                    title=""
                     action={
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <button className="month-button" style={{ padding: '6px 7px' }} onClick={() => shiftMonth(-1)} aria-label="Previous month"><ChevronLeft style={{ width: 13 }} /></button>
-                        <button className="month-button" onClick={() => setShowMonthPicker(!showMonthPicker)}>
-                          {viewPeriodLabel} <ChevronRight style={{ width: 13 }} />
-                        </button>
-                        <button className="month-button" style={{ padding: '6px 7px' }} onClick={() => shiftMonth(1)} aria-label="Next month"><ChevronRight style={{ width: 13 }} /></button>
-                        <button className="icon-button" style={{ marginLeft: 2 }} onClick={() => toggleCollapse('overview')} aria-label="Collapse">
-                          <ChevronDown style={{ width: 13, transform: collapsed['overview'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                        <button className="month-button" style={{ padding: '4px 6px' }} onClick={() => shiftMonth(-1)} aria-label="Previous month"><ChevronLeft style={{ width: 12 }} /></button>
+                        <button className="month-button" style={{ padding: '4px 8px', fontWeight: 700, color: 'var(--ink)', minWidth: 72,minHeight: 30, justifyContent: 'center' }} onClick={() => setShowMonthPicker(!showMonthPicker)}>{viewPeriodLabel}</button>
+                        <button className="month-button" style={{ padding: '4px 6px' }} onClick={() => shiftMonth(1)} aria-label="Next month"><ChevronRight style={{ width: 12 }} /></button>
+                        <button className="icon-button" style={{ marginLeft: 2, width: 26, height: 26, borderRadius: 8 }} onClick={() => toggleCollapse('overview')} aria-label="Collapse">
+                          <ChevronDown style={{ width: 12, transform: collapsed['overview'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
                         </button>
                       </div>
                     }
@@ -205,11 +203,11 @@ export default function Page() {
                   <AnimatePresence>
                     {showMonthPicker && (
                       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                        className="glass-panel" style={{ borderRadius: 16, padding: '12px', marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
+                        className="glass-panel" style={{ borderRadius: 16, padding: '8px', marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
                         {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
                           <button key={m}
                             onClick={() => pickMonth(i)}
-                            style={{ padding: '7px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: viewMonth === i ? '#7168db' : 'var(--surface)', color: viewMonth === i ? '#fff' : 'var(--ink)', border: '1px solid var(--line)' }}>
+                            style={{ padding: '4px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: viewMonth === i ? '#7168db' : 'var(--surface)', color: viewMonth === i ? '#fff' : 'var(--ink)', border: '1px solid var(--line)' }}>
                             {m}
                           </button>
                         ))}

@@ -98,7 +98,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
           <strong>{fmt(totalBudget)}</strong>
         </div>
         <div className="glass-panel budget-summary-card">
-          <span>Spent so far</span>
+          <span style={{ color: '#d878a1' }}>Spent so far</span>
           <strong>{fmt(totalSpent)}</strong>
         </div>
         <div className="glass-panel budget-summary-card">

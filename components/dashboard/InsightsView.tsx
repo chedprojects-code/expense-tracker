@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { calcStats, fmt, type Account, type Transaction } from '@/lib/supabase/db'
-import { GlassIcon, SectionTitle, toneColors } from './ui'
+import { SectionTitle, toneColors } from './ui'
 import { BudgetManager } from './BudgetManager'
 import type { MonthlyBudget } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
@@ -64,19 +64,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
           <p style={{ fontSize: 9, color: 'var(--muted)', margin: '4px 0 0' }}>this month</p>
         </div>
       </div>
-      {topExpense && (
-        <div className="glass-panel" style={{ padding: '14px', borderRadius: 20, marginBottom: 12 }}>
-          <p className="eyebrow">TOP SPENDING CATEGORY</p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-            <GlassIcon tone={topExpense.tone}><Sparkles style={{ width: 14 }} /></GlassIcon>
-            <div>
-              <p style={{ margin: 0, fontWeight: 700 }}>{topExpense.label}</p>
-              <p style={{ margin: 0, fontSize: 10, color: 'var(--muted)' }}>{topExpense.percent}% of total expenses</p>
-            </div>
-            <strong style={{ marginLeft: 'auto' }}>{topExpense.value}</strong>
-          </div>
-        </div>
-      )}
+      {topExpense && null}
       <div className="glass-panel" style={{ padding: '14px', borderRadius: 20 }}>
         <p className="eyebrow" style={{ marginBottom: 10 }}>ALL CATEGORIES</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -85,7 +73,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
             : stats.allCategories.map((category) => (
               <div key={category.label} className="category-item">
                 <span className="category-name"><i style={{ background: toneColors[category.tone] }} />{category.label}</span>
-                <strong>{category.value}</strong>
+                <strong>{category.value} <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: 9 }}>{category.percent}%</span></strong>
                 <div className="category-bar">
                   <motion.i initial={{ width: 0 }} animate={{ width: `${category.percent}%` }} transition={{ duration: .8 }} style={{ background: toneColors[category.tone], display: 'block', height: '100%', borderRadius: 10 }} />
                 </div>
