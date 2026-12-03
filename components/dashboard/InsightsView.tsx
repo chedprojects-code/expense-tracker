@@ -71,9 +71,13 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
           {stats.allCategories.length === 0
             ? <p style={{ color: 'var(--muted)', fontSize: 11 }}>No expenses recorded this month.</p>
             : stats.allCategories.map((category) => (
-              <div key={category.label} className="category-item">
-                <span className="category-name"><i style={{ background: toneColors[category.tone] }} />{category.label}</span>
-                <strong>{category.value} <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: 9 }}>{category.percent}%</span></strong>
+              <div key={category.label} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  <i style={{ width: 8, height: 8, borderRadius: '50%', background: toneColors[category.tone], flexShrink: 0 }} />
+                  <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: 'var(--ink)' }}>{category.label}</span>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--ink)' }}>{category.value}</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: toneColors[category.tone] + '22', color: toneColors[category.tone] }}>{category.percent}%</span>
+                </div>
                 <div className="category-bar">
                   <motion.i initial={{ width: 0 }} animate={{ width: `${category.percent}%` }} transition={{ duration: .8 }} style={{ background: toneColors[category.tone], display: 'block', height: '100%', borderRadius: 10 }} />
                 </div>
