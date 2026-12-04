@@ -982,7 +982,7 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
   height: 30px;
   place-items: center;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 9px;
   background: transparent;
   color: #697589;
@@ -1495,3 +1495,28 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
     .buy-list-tabs { gap: 8px; }
     .buy-tab-add { width: 27px; height: 27px; }
   }
+
+button:has(> svg:only-child),
+.note-copy-button {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  box-shadow: 0 2px 6px rgba(27,88,77,.12);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+button:has(> svg:only-child):hover:not(:disabled),
+.note-copy-button:hover {
+  border-color: rgba(24,173,153,.32);
+  box-shadow: 0 3px 8px rgba(27,88,77,.16);
+}
+
+.dark-mode button:has(> svg:only-child),
+.dark-mode .note-copy-button {
+  box-shadow: 0 2px 6px rgba(0,0,0,.24);
+}
+
+.dark-mode button:has(> svg:only-child):hover:not(:disabled),
+.dark-mode .note-copy-button:hover {
+  box-shadow: 0 3px 8px rgba(0,0,0,.32);
+}
