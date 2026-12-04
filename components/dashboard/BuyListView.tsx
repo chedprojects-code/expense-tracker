@@ -57,7 +57,7 @@ export function BuyListView({ items, onAdd, onToggle, onDelete }: {
       <div className="notes-list">
         {filtered.length === 0 && (
           <div className="empty-notes glass-panel">
-            <ShoppingCart style={{ width: 25, color: '#7168db' }} />
+            <ShoppingCart style={{ width: 25, color: '#18ad99' }} />
             <p>No {tab}s yet</p>
           </div>
         )}

@@ -11,7 +11,7 @@ import { parseNoteTags } from '@/lib/notes-utils'
 
 const CATEGORIES = ['Food & snacks', 'Transport', 'Outings', 'Data & airtime', 'Utilities', 'Shopping', 'Health', 'Other']
 const INCOME_CATEGORIES = ['Salary', 'Freelance', 'Gift', 'Investment', 'Other']
-const TONE_COLORS: Record<string, string> = { violet: '#7c6cff', teal: '#59d5c9', gold: '#f6b86c', pink: '#ed8fbb' }
+const TONE_COLORS: Record<string, string> = { violet: '#18ad99', teal: '#59d5c9', gold: '#f6b86c', pink: '#ed8fbb' }
 
 // ─── Note Dialog ──────────────────────────────────────────────────────────────
 export function NoteDialog({ open, draft, setDraft, onSave, onClose, isEditing }: {

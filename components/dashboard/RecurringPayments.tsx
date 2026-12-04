@@ -47,7 +47,7 @@ export function RecurringPayments({ rules, accounts, collapsed, onToggleCollapse
         {!collapsed && <motion.div key="recurring" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
           {rules.length === 0 ? (
             <div className="glass-panel empty-notes" style={{ borderRadius: 18, padding: '18px 12px' }}>
-              <CalendarClock style={{ width: 20, color: '#7168db' }} />
+              <CalendarClock style={{ width: 20, color: '#18ad99' }} />
               <p>Set reminders for regular income or bills.</p>
             </div>
           ) : (

@@ -223,7 +223,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
   const filteredNotes = getFilteredNotes()
 
   const categoryColors: Record<Note['category'], string> = {
-    Want: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+    Want: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
     Pay: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
     Income: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
     Expense: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
@@ -302,7 +302,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
         <h2 className="text-2xl font-bold">Notes</h2>
         <button
           onClick={() => setShowAddDialog(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-[#18ad99] hover:bg-[#159b89] text-white rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
           Add Note
@@ -317,7 +317,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
             onClick={() => setDateFilter(f)}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               dateFilter === f
-                ? 'bg-indigo-500 text-white'
+                ? 'bg-[#18ad99] text-white'
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
           >
@@ -344,7 +344,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
           <p className="text-gray-500">No notes found</p>
           <button
             onClick={() => setShowAddDialog(true)}
-            className="mt-4 px-4 py-2 bg-indigo-500 text-white rounded-lg"
+            className="mt-4 px-4 py-2 bg-[#18ad99] text-white rounded-lg"
           >
             Add Your First Note
           </button>
@@ -430,7 +430,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
                 <button
                   onClick={() => saveNote()}
                   disabled={loading}
-                  className="flex-1 p-3 bg-indigo-500 text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 p-3 bg-[#18ad99] text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
                   Save
@@ -471,7 +471,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
                 <button
                   onClick={() => saveNote(true)}
                   disabled={loading}
-                  className="flex-1 p-3 bg-indigo-500 text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 p-3 bg-[#18ad99] text-white rounded-lg disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Pencil className="w-5 h-5" />}
                   Update

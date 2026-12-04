@@ -41,7 +41,7 @@ export function BuyListItems({
         <div className="buy-totals glass-panel">
           <div className="buy-totals-row">
             <span className="eyebrow">LEFT TO SPEND</span>
-            <strong style={{ color: '#7168db' }}>{total > 0 ? fmt(total - boughtTotal) : '—'}</strong>
+            <strong style={{ color: '#18ad99' }}>{total > 0 ? fmt(total - boughtTotal) : '—'}</strong>
           </div>
           <div className="buy-totals-row">
             <span className="eyebrow">BOUGHT</span>
@@ -57,7 +57,7 @@ export function BuyListItems({
       <div className="notes-list">
         {items.length === 0 && (
           <div className="empty-notes glass-panel">
-            <ShoppingCart style={{ width: 25, color: '#7168db' }} />
+            <ShoppingCart style={{ width: 25, color: '#18ad99' }} />
             <p>No {category}s yet</p>
           </div>
         )}

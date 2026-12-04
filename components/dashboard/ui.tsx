@@ -2,7 +2,7 @@
 import { motion } from 'framer-motion'
 
 export const toneColors: Record<string, string> = {
-  violet: '#7c6cff', teal: '#59d5c9', gold: '#f6b86c', pink: '#ed8fbb',
+  violet: '#18ad99', teal: '#59d5c9', gold: '#f6b86c', pink: '#ed8fbb',
 }
 
 export function GlassIcon({ children, tone = 'violet' }: { children: React.ReactNode; tone?: string }) {

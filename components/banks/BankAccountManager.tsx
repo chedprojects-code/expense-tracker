@@ -26,7 +26,7 @@ interface BankAccountManagerProps {
 }
 
 const toneColors: Record<BankAccount['tone'], string> = {
-  violet: '#8b5cf6',
+  violet: '#18ad99',
   teal: '#14b8a6',
   gold: '#f59e0b',
   pink: '#ec4899',
@@ -207,7 +207,7 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
         <h2 className="text-2xl font-bold">Your Banks</h2>
         <button
           onClick={() => setShowAddDialog(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-[#18ad99] hover:bg-[#159b89] text-white rounded-lg transition-colors"
         >
           <Plus className="w-5 h-5" />
           Add Bank
@@ -232,7 +232,7 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
           <p className="text-gray-500">No bank accounts yet</p>
           <button
             onClick={() => setShowAddDialog(true)}
-            className="mt-4 px-4 py-2 bg-indigo-500 text-white rounded-lg"
+            className="mt-4 px-4 py-2 bg-[#18ad99] text-white rounded-lg"
           >
             Add Your First Bank
           </button>
@@ -378,7 +378,7 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
                   <button
                     onClick={() => saveBank()}
                     disabled={loading}
-                    className="flex-1 p-3 bg-indigo-500 text-white rounded-lg disabled:opacity-50"
+                    className="flex-1 p-3 bg-[#18ad99] text-white rounded-lg disabled:opacity-50"
                   >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
                     Save
@@ -468,7 +468,7 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
                   <button
                     onClick={() => saveBank(true)}
                     disabled={loading}
-                    className="flex-1 p-3 bg-indigo-500 text-white rounded-lg disabled:opacity-50"
+                    className="flex-1 p-3 bg-[#18ad99] text-white rounded-lg disabled:opacity-50"
                   >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Pencil className="w-5 h-5" />}
                     Update

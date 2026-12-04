@@ -50,7 +50,7 @@ export function NotificationsPanel({ open, onClose, notifications, onMarkRead }:
     <Panel open={open} onClose={onClose} eyebrow="INBOX" title="Notifications">
       {notifications.length === 0 ? (
         <div className="empty-notes glass-panel" style={{ marginTop: 20 }}>
-          <Bell style={{ width: 22, color: '#7168db' }} />
+          <Bell style={{ width: 22, color: '#18ad99' }} />
           <p>No notifications yet</p>
         </div>
       ) : (
@@ -172,7 +172,7 @@ export function SpendingFlowPanel({ open, onClose, transactions, accounts, month
                     : `${t.category}${t.account_id ? ` · ${accounts.find((account) => account.id === t.account_id)?.name ?? 'Account'}` : ''}`} · {t.date}
                 </p>
               </div>
-              <strong style={{ fontSize: 12, color: t.type === 'income' ? '#18ad99' : t.type === 'expense' ? '#d878a1' : '#7168db' }}>
+              <strong style={{ fontSize: 12, color: t.type === 'income' ? '#18ad99' : t.type === 'expense' ? '#d878a1' : '#18ad99' }}>
                 {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '↔ '}{fmt(t.amount)}
               </strong>
               <div style={{ display: 'flex', gap: 4 }}>
@@ -211,7 +211,7 @@ export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => voi
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
         {onboarding.map((item) => (
           <div key={item.step} className="glass-panel" style={{ padding: '12px 14px', borderRadius: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <div style={{ width: 26, height: 26, borderRadius: 9, background: 'linear-gradient(135deg,#7168db,#a99cf5)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{item.step}</div>
+            <div style={{ width: 26, height: 26, borderRadius: 9, background: 'linear-gradient(135deg,#18ad99,#68dbce)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{item.step}</div>
             <div>
               <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 12 }}>{item.title}</p>
               <p style={{ margin: 0, fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>{item.desc}</p>

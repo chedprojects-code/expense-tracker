@@ -230,7 +230,7 @@ export function PlainNotes({
         </AnimatePresence>
         {plainNotes.length === 0 && (
           <div className="empty-notes glass-panel">
-            <StickyNote style={{ width: 25, color: '#7168db' }} />
+            <StickyNote style={{ width: 25, color: '#18ad99' }} />
             <p>{emptyMessage ?? 'No plain notes yet'}</p>
           </div>
         )}

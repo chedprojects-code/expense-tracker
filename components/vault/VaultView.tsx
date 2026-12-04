@@ -57,22 +57,22 @@ export function VaultView({
           borderRadius: 22,
           padding: '18px 18px 14px',
           marginBottom: 14,
-          background: 'linear-gradient(135deg, rgba(113,104,219,.13) 0%, rgba(169,156,245,.08) 100%)',
-          border: '1px solid rgba(113,104,219,.18)',
+          background: 'linear-gradient(135deg, rgba(24,173,153,.13) 0%, rgba(169,156,245,.08) 100%)',
+          border: '1px solid rgba(24,173,153,.18)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
           <div style={{
             width: 38, height: 38, borderRadius: 13,
-            background: 'linear-gradient(135deg,#7168db,#a99cf5)',
+            background: 'linear-gradient(135deg,#18ad99,#68dbce)',
             display: 'grid', placeItems: 'center', flexShrink: 0,
-            boxShadow: '0 6px 16px rgba(113,104,219,.35)',
+            boxShadow: '0 6px 16px rgba(24,173,153,.35)',
           }}>
             <ShieldCheck style={{ width: 18, color: '#fff' }} />
           </div>
           <div>
             <p style={{ margin: 0, fontSize: 9, color: 'var(--muted)', fontWeight: 700, letterSpacing: '.06em' }}>TOTAL VAULT</p>
-            <strong style={{ fontSize: 18, color: '#7168db', letterSpacing: '-.02em' }}>
+            <strong style={{ fontSize: 18, color: '#18ad99', letterSpacing: '-.02em' }}>
               {hideAmounts ? '••••••••' : fmt(total)}
             </strong>
           </div>
@@ -90,7 +90,7 @@ export function VaultView({
 
       {vaultAccounts.length === 0 ? (
         <div className="glass-panel empty-notes" style={{ borderRadius: 20, padding: '32px 16px' }}>
-          <ShieldCheck style={{ width: 28, color: '#7168db' }} />
+          <ShieldCheck style={{ width: 28, color: '#18ad99' }} />
           <p>No vault accounts yet</p>
           <button className="text-button" onClick={onAdd}>Add your first vault account</button>
         </div>
@@ -111,19 +111,19 @@ export function VaultView({
                   padding: '14px 16px',
                   border: acc.vault_hidden
                     ? '1px solid rgba(216,120,161,.2)'
-                    : '1px solid rgba(113,104,219,.18)',
+                    : '1px solid rgba(24,173,153,.18)',
                   opacity: acc.vault_hidden ? 0.72 : 1,
                   transition: 'transform .18s ease, box-shadow .18s ease',
                 }}
-                whileHover={{ y: -2, boxShadow: '0 14px 32px rgba(75,70,150,.12)' }}
+                whileHover={{ y: -2, boxShadow: '0 14px 32px rgba(27,88,77,.12)' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{
                     width: 42, height: 42, borderRadius: 14, flexShrink: 0,
-                    background: 'linear-gradient(135deg,#7168db,#a99cf5)',
+                    background: 'linear-gradient(135deg,#18ad99,#68dbce)',
                     display: 'grid', placeItems: 'center',
                     fontSize: 16, fontWeight: 800, color: '#fff',
-                    boxShadow: '0 4px 12px rgba(113,104,219,.3)',
+                    boxShadow: '0 4px 12px rgba(24,173,153,.3)',
                   }} className="account-mark">
                     {isAccountImage(acc.symbol)
                       ? <img
@@ -155,7 +155,7 @@ export function VaultView({
                     </p>
                   </div>
 
-                  <strong style={{ fontSize: 13, color: acc.vault_hidden ? 'var(--muted)' : '#7168db', flexShrink: 0 }}>
+                  <strong style={{ fontSize: 13, color: acc.vault_hidden ? 'var(--muted)' : '#18ad99', flexShrink: 0 }}>
                     {hideAmounts || hiddenAccountAmounts.includes(acc.id) ? '••••' : fmt(acc.balance)}
                   </strong>
                 </div>
@@ -174,7 +174,7 @@ export function VaultView({
                   <button
                     onClick={() => onToggleVaultHidden(acc.id, acc.vault_hidden)}
                     title={acc.vault_hidden ? 'Show in dashboard total' : 'Hide from dashboard total'}
-                    style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, padding: '4px 9px', borderRadius: 8, background: acc.vault_hidden ? 'rgba(216,120,161,.12)' : 'rgba(113,104,219,.1)', color: acc.vault_hidden ? '#d878a1' : '#7168db', fontWeight: 600, border: 'none', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, padding: '4px 9px', borderRadius: 8, background: acc.vault_hidden ? 'rgba(216,120,161,.12)' : 'rgba(24,173,153,.1)', color: acc.vault_hidden ? '#d878a1' : '#18ad99', fontWeight: 600, border: 'none', cursor: 'pointer' }}
                   >
                     {acc.vault_hidden
                       ? <><Unlock style={{ width: 10 }} /> Reveal</>

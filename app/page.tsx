@@ -228,7 +228,7 @@ export default function Page() {
                         {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
                           <button key={m}
                             onClick={() => pickMonth(i)}
-                            style={{ padding: '4px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: viewMonth === i ? '#7168db' : 'var(--surface)', color: viewMonth === i ? '#fff' : 'var(--ink)', border: '1px solid var(--line)' }}>
+                            style={{ padding: '4px 4px', borderRadius: 10, fontSize: 10, fontWeight: 700, background: viewMonth === i ? '#18ad99' : 'var(--surface)', color: viewMonth === i ? '#fff' : 'var(--ink)', border: '1px solid var(--line)' }}>
                             {m}
                           </button>
                         ))}
@@ -309,7 +309,7 @@ export default function Page() {
                     {!collapsed['accounts'] && <motion.div key="accounts" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
                   {accounts.filter((a) => !a.is_vault).length === 0 ? (
                     <div className="glass-panel empty-notes" style={{ borderRadius: 20, padding: '24px 16px' }}>
-                      <CreditCard style={{ width: 24, color: '#7168db' }} />
+                      <CreditCard style={{ width: 24, color: '#18ad99' }} />
                       <p>No accounts yet</p>
                       <button className="text-button" onClick={() => openAccount()}>Add your first account</button>
                     </div>
@@ -414,7 +414,7 @@ export default function Page() {
                     {!collapsed['future-expenses'] && <motion.div key="future-expenses" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
                       {futureExpenses.length === 0 ? (
                         <div className="glass-panel empty-notes" style={{ borderRadius: 20, padding: '24px 16px' }}>
-                          <CalendarClock style={{ width: 24, color: '#7168db' }} />
+                          <CalendarClock style={{ width: 24, color: '#18ad99' }} />
                           <p>No future expenses yet</p>
                           <button className="text-button" onClick={() => openFutureExpense()}>Add a planned expense</button>
                         </div>
@@ -488,7 +488,7 @@ export default function Page() {
                         </section>
                       ) : (
                         <div className="glass-panel empty-notes savings-goal-empty">
-                          <Target style={{ width: 22, color: '#7168db' }} />
+                          <Target style={{ width: 22, color: '#18ad99' }} />
                           <p>No savings goal set</p>
                           <button className="text-button" onClick={() => setActive('Settings')}>Create a savings goal</button>
                         </div>
