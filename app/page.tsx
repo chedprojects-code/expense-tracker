@@ -258,7 +258,7 @@ export default function Page() {
                   </section>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '18px 2px 10px' }}>
                     <p className="eyebrow">SPENDING BREAKDOWN</p>
-                    <button className="text-button"  style={{ padding: '.2rem' }} onClick={() => setShowCategoryDetails(true)}>Details <ChevronRight /></button>
+                    <button className="text-button"  style={{ padding: '.3rem' }} onClick={() => setShowCategoryDetails(true)}>Details <ChevronRight /></button>
                   </div>
                   <section className="glass-panel categories-card">
                     <div className="donut">
@@ -298,7 +298,7 @@ export default function Page() {
                         <button className="icon-button" onClick={() => setHideAccountAmounts(!hideAccountAmounts)} aria-label={hideAccountAmounts ? 'Show account amounts' : 'Hide account amounts'}>
                           {hideAccountAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
                         </button>
-                        <button className="text-button"  style={{ padding: '.2rem' }} onClick={() => openAccount()}>+ Add <ChevronRight /></button>
+                        <button className="text-button"  style={{ padding: '.3rem' }} onClick={() => openAccount()}>+ Add <ChevronRight /></button>
                         <button className="icon-button" onClick={() => toggleCollapse('accounts')} aria-label="Collapse">
                           <ChevronDown style={{ width: 13, transform: collapsed['accounts'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
                         </button>

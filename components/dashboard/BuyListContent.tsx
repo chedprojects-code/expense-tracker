@@ -63,10 +63,10 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
   return (
     <div className="notes-module">
       <div className="notes-tabs buy-list-tabs">
-        <button type="button" className={buyTab === 'need' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('need')}>
+        <button type="button" className={buyTab === 'need' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('need')}  style={{ padding: '.3rem' }}>
           <ShoppingCart style={{ width: 13 }} /> Needs
         </button>
-        <button type="button" className={buyTab === 'want' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('want')}>
+        <button type="button" className={buyTab === 'want' ? 'notes-tab active' : 'notes-tab'} onClick={() => onBuyTabChange('want')}  style={{ padding: '.3rem' }}>
           <Sparkles style={{ width: 13 }} /> Wants
         </button>
         <button type="button" className="buy-tab-add" aria-label={`Add a ${buyTab}`} title={`Add a ${buyTab}`} onClick={() => openAdd(buyTab)}>

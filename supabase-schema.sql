@@ -817,3 +817,29 @@ with check (
 );
 
 notify pgrst, 'reload schema';
+
+-- Debts (money I owe to others)
+create table if not exists debts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  amount numeric not null default 0,
+  note text not null default '',
+  account_id uuid references accounts(id) on delete set null,
+  created_at timestamptz default now()
+);
+
+alter table debts enable row level security;
+drop policy if exists "Users can manage their own debts" on debts;
+create policy "Users can manage their own debts" on debts for all using (auth.uid() = user_id);
+
+do $$ begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and tablename = 'debts'
+  ) then
+    alter publication supabase_realtime add table debts;
+  end if;
+end $$;
+
+notify pgrst, 'reload schema';
