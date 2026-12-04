@@ -24,19 +24,16 @@ export function SettingsView({ profileDraft, setProfileDraft, onSaveProfile, sav
 
   return (
     <section className="settings-page">
-      <SectionTitle eyebrow="SETTINGS" title="Your profile & money" />
+      <SectionTitle eyebrow="SETTINGS" title="" />
 
       <div className="glass-panel balance-editor" style={{ marginBottom: 12 }}>
         <p className="eyebrow">YOUR PROFILE</p>
         <h3 style={{ margin: '4px 0 12px' }}>Update your name</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <input value={profileDraft.name} onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })} placeholder="Your name" style={inputStyle} />
-          <input value={profileDraft.initials} onChange={(e) => setProfileDraft({ ...profileDraft, initials: e.target.value })} placeholder="Initials (e.g. AJ)" maxLength={3} style={inputStyle} />
-          <div className="money-input" style={{ justifyContent: 'flex-end' }}>
-            <button onClick={onSaveProfile} aria-label="Save profile" disabled={savingProfile}>
-              {savingProfile ? <Loader2 style={{ width: 14 }} className="animate-spin" /> : <Save style={{ width: 14 }} />}
-            </button>
-          </div>
+        <div className="money-input">
+          <input value={profileDraft.name} onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })} placeholder="Your name" style={{ ...inputStyle, flex: 1 }} />
+          <button onClick={onSaveProfile} aria-label="Save profile" disabled={savingProfile}>
+            {savingProfile ? <Loader2 style={{ width: 14 }} className="animate-spin" /> : <Save style={{ width: 14 }} />}
+          </button>
         </div>
       </div>
 

@@ -302,10 +302,10 @@ export function QuickAddSheet({
                 <span>Account<small>Add a wallet</small></span>
               </button>
               
-              <button onClick={onFutureExpense}>
+              {/* <button onClick={onFutureExpense}>
                 <GlassIcon tone="pink"><CalendarClock /></GlassIcon>
                 <span>Future Exp.<small>Plan ahead</small></span>
-              </button>
+              </button> */}
               <button onClick={onVault}>
                 <GlassIcon tone="violet"><ShieldCheck /></GlassIcon>
                 <span>Vault<small>Precious savings</small></span>
