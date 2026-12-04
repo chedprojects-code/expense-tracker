@@ -129,6 +129,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
               <button
                 type="button"
                 className="transaction-history-page-button"
+                style={{ padding: '.2rem' }}
                 onClick={() => setTransactionPage(currentPage - 1)}
                 disabled={currentPage === 1}
               >
@@ -138,6 +139,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
               <button
                 type="button"
                 className="transaction-history-page-button"
+                 style={{ padding: '.2rem' }}
                 onClick={() => setTransactionPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
               >
