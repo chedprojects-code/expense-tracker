@@ -71,8 +71,8 @@ export function RecurringPayments({ rules, accounts, collapsed, onToggleCollapse
                       <button className={`recurring-record-button ${due ? 'is-due' : ''}`} aria-label={`Record ${rule.description || rule.category}`} disabled={!due || recordingId === rule.id} onClick={() => record(rule.id)} title={due ? 'Record this occurrence' : 'Not due yet'}>
                         {recordingId === rule.id ? 'Saving' : due ? 'Record' : 'Upcoming'}
                       </button>
-                      <button className="recurring-icon-button" aria-label="Edit recurring reminder" onClick={() => onEdit(rule)}><Pencil style={{ width: 13 }} /></button>
-                      <button className="recurring-icon-button" aria-label="Delete recurring reminder" onClick={() => onDelete(rule.id)}><Trash2 style={{ width: 13 }} /></button>
+                      <button className="recurring-icon-button" aria-label="Edit recurring reminder" onClick={() => onEdit(rule)}><Pencil style={{ width: 10 }} /></button>
+                      <button className="recurring-icon-button" aria-label="Delete recurring reminder" onClick={() => onDelete(rule.id)}><Trash2 style={{ width: 10 }} /></button>
                     </div>
                   </div>
                 )
