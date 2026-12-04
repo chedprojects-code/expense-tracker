@@ -98,13 +98,13 @@ export function LenderDebtSwiper(props: Props) {
                       <button className="text-button" onClick={props.onOpenLender}>Track who owes you</button>
                     </div>
                   ) : (
-                    <div className="glass-panel lenders-list">
+                    <div className="glass-panel lenders-list space-y-2">
                       <div className="lenders-total">
                         <span className="eyebrow">TOTAL OWED TO YOU</span>
                         <strong style={{ color: '#18ad99' }}>{props.hideLenderAmounts ? '••••' : fmt(props.totalLent - props.hiddenLendersTotal)}</strong>
                       </div>
                       {props.lenders.map((lender) => (
-                        <motion.div layout key={lender.id} className="lender-row lender-debt-row" id={`search-result-lender-${lender.id}`}>
+                        <motion.div layout key={lender.id} className="lender-row lender-debt-row border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.4rem' }} id={`search-result-lender-${lender.id}`}>
                           <div className="lender-avatar">{lender.name[0].toUpperCase()}</div>
                           <div className="lender-info">
                             <p>{lender.name}</p>

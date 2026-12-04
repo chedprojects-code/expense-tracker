@@ -207,7 +207,7 @@ export default function Page() {
                     eyebrow="OVERVIEW"
                     title=""
                     action={
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 3 }} className="">
                         <button className="month-button" style={{ padding: '4px 6px' }} onClick={() => shiftMonth(-1)} aria-label="Previous month"><ChevronLeft style={{ width: 12 }} /></button>
                         <button className="month-button" style={{ padding: '4px 8px', fontWeight: 700, color: 'var(--ink)', minWidth: 72,minHeight: 30, justifyContent: 'center' }} onClick={() => setShowMonthPicker(!showMonthPicker)}>{viewPeriodLabel}</button>
                         <button className="month-button" style={{ padding: '4px 6px' }} onClick={() => shiftMonth(1)} aria-label="Next month"><ChevronRight style={{ width: 12 }} /></button>
@@ -224,7 +224,7 @@ export default function Page() {
                   <AnimatePresence>
                     {showMonthPicker && (
                       <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                        className="glass-panel" style={{ borderRadius: 16, padding: '8px', marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
+                        className="glass-panel " style={{ borderRadius: 16, padding: '8px', marginBottom: 12, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
                         {['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((m, i) => (
                           <button key={m}
                             onClick={() => pickMonth(i)}
