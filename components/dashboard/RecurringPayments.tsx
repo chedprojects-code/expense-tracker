@@ -36,7 +36,7 @@ export function RecurringPayments({ rules, accounts, collapsed, onToggleCollapse
         title=""
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <button className="text-button" onClick={onAdd}><Plus style={{ width: 13 }} /> Add</button>
+            <button className="text-button " style={{ padding: '.2rem' }} onClick={onAdd}><Plus style={{ width: 13 }} /> Add</button>
             <button className="icon-button" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand recurring reminders' : 'Collapse recurring reminders'}>
               <ChevronDown style={{ width: 13, transform: collapsed ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
             </button>
@@ -51,12 +51,12 @@ export function RecurringPayments({ rules, accounts, collapsed, onToggleCollapse
               <p>Set reminders for regular income or bills.</p>
             </div>
           ) : (
-            <div className="glass-panel lenders-list recurring-list">
+            <div className="glass-panel lenders-list recurring-list space-y-2">
               {rules.map((rule) => {
                 const due = rule.next_date <= today
                 const account = accounts.find((item) => item.id === rule.account_id)
                 return (
-                  <div key={rule.id} className="lender-row recurring-row">
+                  <div key={rule.id} className="lender-row recurring-row border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl px-1 ">
                     <div className="lender-avatar recurring-avatar" style={{ background: rule.type === 'income' ? 'linear-gradient(135deg,#18ad99,#68dbce)' : 'linear-gradient(135deg,#d878a1,#f0a8c8)' }}>
                       <CalendarClock style={{ width: 14 }} />
                     </div>

@@ -49,7 +49,7 @@ export function LenderDebtSwiper(props: Props) {
             <motion.button whileTap={{ scale: 0.93 }} className="icon-button" onClick={props.onToggleHideLenderAmounts} aria-label="Toggle amounts">
               {props.hideLenderAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
             </motion.button>
-            <motion.button whileTap={{ scale: 0.93 }} className="text-button" onClick={tab === 'owed' ? props.onOpenLender : props.onOpenDebt}>
+            <motion.button whileTap={{ scale: 0.93 }} className="text-button"  style={{ padding: '.2rem' }} onClick={tab === 'owed' ? props.onOpenLender : props.onOpenDebt}>
               + Add <ChevronRight style={{ width: 11 }} />
             </motion.button>
             <motion.button whileTap={{ scale: 0.93 }} className="icon-button" onClick={props.onToggleCollapse} aria-label={props.collapsed ? 'Expand' : 'Collapse'}>
