@@ -106,6 +106,9 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
               ? <p className="transaction-history-empty">No transactions this month.</p>
               : visibleTransactions.map((tx) => (
                 <div key={tx.id} id={`search-result-transaction-${tx.id}`} className="transaction-history-row">
+                  <div style={{ width: 28, height: 28, borderRadius: 9, display: 'grid', placeItems: 'center', flexShrink: 0, background: tx.type === 'income' ? 'rgba(24,173,153,.12)' : tx.type === 'expense' ? 'rgba(216,120,161,.12)' : 'rgba(113,104,219,.12)', color: tx.type === 'income' ? '#18ad99' : tx.type === 'expense' ? '#d878a1' : '#7168db', fontSize: 13 }}>
+                    {tx.type === 'income' ? '↓' : tx.type === 'expense' ? '↑' : '↔'}
+                  </div>
                   <div className="transaction-history-copy">
                     <p>{tx.description || tx.category}</p>
                     <small>

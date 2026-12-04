@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { fmt } from '@/lib/supabase/db'
-import { formatLocalDate, parseLocalDate } from '@/lib/date-utils'
+import { parseLocalDate } from '@/lib/date-utils'
 import {
   NoteDialog, AccountDialog, TxDialog, LenderDialog, LenderRepaymentDialog, FutureExpenseDialog,
   PurchaseDialog, FutureExpensePaymentDialog, RecurringDialog,
@@ -20,13 +20,18 @@ import { SettingsView } from '@/components/dashboard/SettingsView'
 import { DashboardBottomNavigation, DashboardHeader, QuickAddSheet } from '@/components/dashboard/navigation'
 import { VaultView } from '@/components/vault/VaultView'
 import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
+import { ToastProvider, pushToast } from '@/components/ui/Toast'
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
+import { HomeSkeleton } from '@/components/ui/Skeleton'
 import { RecurringPayments } from '@/components/dashboard/RecurringPayments'
+import { LenderDebtSwiper } from '@/components/dashboard/LenderDebtSwiper'
+import { DebtDialog, type Debt } from '@/components/dashboard/DebtTracker'
 import type { DashboardSearchItem } from '@/components/dashboard/types'
 import { DEFAULT_NOTE_SEARCH_FILTERS, type NoteSearchFilters } from '@/lib/notes-utils'
 import {
-  ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown,
-  CircleMinus, CirclePlus, CreditCard, Eye, EyeOff, MoreHorizontal, Pencil, Settings2, Sparkles, Target, Trash2,
-  TrendingUp, WalletCards, Loader2, HandCoins, CalendarClock, ShieldCheck,
+  ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, CircleMinus, CirclePlus,
+  CreditCard, Eye, EyeOff, Pencil, Target, Trash2,
+  TrendingUp, WalletCards, ShieldCheck,
 } from 'lucide-react'
 
 export default function Page() {
@@ -68,10 +73,38 @@ export default function Page() {
   const hasSpendableExclusions = excludedAccounts.length > 0 || excludedLenders.length > 0 || hiddenLenders.length > 0
   const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
 
+  const [debts, setDebts] = useState<Debt[]>([])
+  const [showDebtDialog, setShowDebtDialog] = useState(false)
+  const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
+  const [debtDraft, setDebtDraft] = useState({ name: '', amount: '', note: '', account_id: '' })
+
+  const openDebt = (debt?: Debt) => {
+    setEditingDebt(debt ?? null)
+    setDebtDraft(debt ? { name: debt.name, amount: String(debt.amount), note: debt.note, account_id: debt.account_id ?? '' } : { name: '', amount: '', note: '', account_id: '' })
+    setShowDebtDialog(true)
+  }
+  const saveDebt = () => {
+    const amount = Number(debtDraft.amount)
+    if (!debtDraft.name.trim() || !Number.isFinite(amount) || amount <= 0) return
+    if (editingDebt) {
+      setDebts((prev) => prev.map((d) => d.id === editingDebt.id ? { ...d, name: debtDraft.name, amount, note: debtDraft.note, account_id: debtDraft.account_id || null } : d))
+    } else {
+      const id = Math.random().toString(36).slice(2)
+      setDebts((prev) => [...prev, { id, user_id: '', name: debtDraft.name, amount, note: debtDraft.note, account_id: debtDraft.account_id || null, created_at: new Date().toISOString() }])
+    }
+    setShowDebtDialog(false)
+    setEditingDebt(null)
+  }
+  const removeDebt = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id))
+  const markDebtPaid = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id))
+
   const [notesTab, setNotesTab] = useState<'financial' | 'plain' | 'buylist'>('financial')
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
   const [noteSearchFilters, setNoteSearchFilters] = useState<NoteSearchFilters>(DEFAULT_NOTE_SEARCH_FILTERS)
   const [transactionSearchRequest, setTransactionSearchRequest] = useState<{ id: string; nonce: number } | null>(null)
+
+  useEffect(() => { if (actionError) { pushToast({ message: actionError, type: 'error' }); setActionError('') } }, [actionError, setActionError])
+  useEffect(() => { if (actionSuccess) { pushToast({ message: actionSuccess, type: 'success' }); setActionSuccess('') } }, [actionSuccess, setActionSuccess])
 
   const handleSelectSearchResult = (item: DashboardSearchItem) => {
     const sectionMap: Record<string, string> = {
@@ -96,6 +129,8 @@ export default function Page() {
     }, 350)
   }
 
+  // Route actionError/actionSuccess through toast
+
   if (authLoading || !user) return null
 
   return (
@@ -117,22 +152,8 @@ export default function Page() {
 
         {/* ── Content ── */}
         <div className="content-scroll">
-          {actionError && (
-            <div role="alert" className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '10px 12px', borderRadius: 14, marginBottom: 10, color: '#b33', fontSize: 10 }}>
-              <span>{actionError}</span>
-              <button onClick={() => setActionError('')} aria-label="Dismiss error" style={{ background: 'none', color: 'inherit', fontWeight: 700 }}>Dismiss</button>
-            </div>
-          )}
-          {!actionError && actionSuccess && (
-            <div role="status" aria-live="polite" className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', padding: '10px 12px', borderRadius: 14, marginBottom: 10, color: '#14846f', fontSize: 10 }}>
-              <span>{actionSuccess}</span>
-              <button onClick={() => setActionSuccess('')} aria-label="Dismiss success message" style={{ background: 'none', color: 'inherit', fontWeight: 700 }}>Dismiss</button>
-            </div>
-          )}
           {dataLoading ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0' }}>
-              <Loader2 className="animate-spin" style={{ width: 28, height: 28, color: 'var(--muted)' }} />
-            </div>
+            <HomeSkeleton />
           ) : (
             <AnimatePresence mode="wait">
               <motion.div key={active} className={active === 'Home' ? 'dashboard-home-view' : undefined} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }}>
@@ -148,7 +169,7 @@ export default function Page() {
                           {showBalance ? <Eye style={{ width: 12, height: 12 }} /> : <EyeOff style={{ width: 12, height: 12 }} />}
                         </button>
                       </p>
-                      <div className="net-value">{showBalance ? fmt(netWorth) : '••••••••'}</div>
+                      <div className="net-value">{showBalance ? <AnimatedNumber value={netWorth} prefix="NGN " /> : '••••••••'}</div>
                       {hasSpendableExclusions && (
                         <div className="net-planned">
                           <span>spendable</span>
@@ -342,69 +363,27 @@ export default function Page() {
 
                 
 
-                  {/* Lenders */}
-                  <SectionTitle
-                    eyebrow="MONEY OWED TO YOU"
-                    title=""
-                    action={
-                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        <button className="icon-button" onClick={() => setHideLenderAmounts(!hideLenderAmounts)} aria-label={hideLenderAmounts ? 'Show lender amounts' : 'Hide lender amounts'}>
-                          {hideLenderAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
-                        </button>
-                        <button className="text-button" onClick={() => openLender()}>+ Add <ChevronRight /></button>
-                        <button className="icon-button" onClick={() => toggleCollapse('lenders')} aria-label={collapsed['lenders'] ? 'Expand lenders' : 'Collapse lenders'}>
-                          <ChevronDown style={{ width: 13, transform: collapsed['lenders'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
-                        </button>
-                      </div>
-                    }
+                  <LenderDebtSwiper
+                    lenders={lenders}
+                    debts={debts}
+                    accounts={accounts}
+                    hideLenderAmounts={hideLenderAmounts}
+                    totalLent={totalLent}
+                    hiddenLendersTotal={hiddenLendersTotal}
+                    collapsed={collapsed['lenders'] ?? false}
+                    onToggleCollapse={() => toggleCollapse('lenders')}
+                    isLenderExcluded={isLenderExcluded}
+                    onToggleExcludeLender={toggleExcludeLender}
+                    onOpenLender={() => openLender()}
+                    onEditLender={openLender}
+                    onDeleteLender={removeLender}
+                    onRepayLender={openLenderRepayment}
+                    onToggleHideLenderAmounts={() => setHideLenderAmounts(!hideLenderAmounts)}
+                    onOpenDebt={() => openDebt()}
+                    onEditDebt={openDebt}
+                    onDeleteDebt={removeDebt}
+                    onMarkDebtPaid={markDebtPaid}
                   />
-                  <AnimatePresence initial={false}>
-                    {!collapsed['lenders'] && <motion.div key="lenders" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
-                      {lenders.length === 0 ? (
-                        <div className="glass-panel empty-notes" style={{ borderRadius: 20, padding: '24px 16px' }}>
-                          <HandCoins style={{ width: 24, color: '#7168db' }} />
-                          <p>No lenders yet</p>
-                          <button className="text-button" onClick={() => openLender()}>Track who owes you</button>
-                        </div>
-                      ) : (
-                        <div className="glass-panel lenders-list">
-                          <div className="lenders-total">
-                            <span className="eyebrow">TOTAL OWED</span>
-                            <strong style={{ color: '#18ad99' }}>{hideLenderAmounts ? '••••' : fmt(totalLent - hiddenLendersTotal)}</strong>
-                          </div>
-                          {lenders.map((lender) => (
-                            <motion.div layout key={lender.id} className="lender-row lender-debt-row" id={`search-result-lender-${lender.id}`}>
-                              <div className="lender-avatar">{lender.name[0].toUpperCase()}</div>
-                              <div className="lender-info">
-                                <p>{lender.name}</p>
-                                <small>
-                                  {lender.note ? `${lender.note} · ` : ''}
-                                  Lent from {accounts.find((account) => account.id === lender.account_id)?.name ?? 'unlinked account'}
-                                </small>
-                              </div>
-                              <strong className="lender-amount" style={{ color: isLenderExcluded(lender.id) ? '#d94f55' : undefined }}>
-                                {hideLenderAmounts ? '••••' : fmt(lender.amount)}
-                              </strong>
-                              <div className="lender-actions">
-                                <button className="lender-repay-button" onClick={() => openLenderRepayment(lender)} aria-label={`Record repayment from ${lender.name}`}>Repay</button>
-                                <button
-                                  onClick={() => toggleExcludeLender(lender.id)}
-                                  title={isLenderExcluded(lender.id) ? 'Include in totals' : 'Exclude from totals'}
-                                  aria-label={isLenderExcluded(lender.id) ? `Include ${lender.name} in totals` : `Exclude ${lender.name} from totals`}
-                                >
-                                  {isLenderExcluded(lender.id)
-                                    ? <CirclePlus style={{ width: 12, color: '#18ad99' }} />
-                                    : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
-                                </button>
-                                <button onClick={() => openLender(lender)}><Pencil style={{ width: 11 }} /></button>
-                                <button onClick={() => removeLender(lender.id)}><Trash2 style={{ width: 11 }} /></button>
-                              </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      )}
-                    </motion.div>}
-                  </AnimatePresence>
 
                     <RecurringPayments
                     rules={recurringTransactions}
@@ -670,6 +649,16 @@ export default function Page() {
         <SpendingFlowPanel open={showSpendingFlow} onClose={() => setShowSpendingFlow(false)} transactions={transactions} accounts={accounts} month={viewMonth} year={viewYear} onEdit={(tx) => { setShowSpendingFlow(false); openTx(tx.type, tx) }} onDelete={removeTx} />
         <HelpPanel open={showHelp} onClose={() => setShowHelp(false)} />
       </section>
+      <ToastProvider />
+      <DebtDialog
+        open={showDebtDialog}
+        draft={debtDraft}
+        setDraft={setDebtDraft}
+        onSave={saveDebt}
+        onClose={() => { setShowDebtDialog(false); setEditingDebt(null) }}
+        isEditing={editingDebt !== null}
+        accounts={accounts}
+      />
     </main>
   )
 }

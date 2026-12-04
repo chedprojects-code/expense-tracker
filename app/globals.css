@@ -549,7 +549,48 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
   outline-offset: 2px;
 }
 
-/* ── Desktop dashboard ───────────────────────────────────────────────────── */
+/* ── Skeleton loaders ─────────────────────────────────────────────────────── */
+@keyframes skPulse { 0%,100%{opacity:.55} 50%{opacity:1} }
+.sk-block { background: var(--line); border-radius: 10px; animation: skPulse 1.6s ease-in-out infinite; }
+
+/* ── Account carousel (mobile horizontal scroll) ─────────────────────────── */
+@media (max-width: 899px) {
+  .account-row {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    grid-template-columns: unset;
+  }
+  .account-row::-webkit-scrollbar { display: none; }
+  .account-card {
+    min-width: 160px;
+    max-width: 160px;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}
+
+/* ── Micro-interactions ───────────────────────────────────────────────────── */
+.bottom-nav button:active,
+.primary-button:active,
+.text-button:active,
+.icon-button:active,
+.add-button:active,
+.note-actions button:active,
+.account-action-button:active,
+.lender-actions button:active,
+.budget-card-actions button:active,
+.recurring-actions button:active {
+  transform: scale(0.93);
+  transition: transform .1s;
+}
+
+
 @media (min-width: 900px) {
   body {
     background: #f5f7fb;

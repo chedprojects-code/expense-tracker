@@ -189,18 +189,39 @@ export function SpendingFlowPanel({ open, onClose, transactions, accounts, month
 
 // ─── Help Panel ───────────────────────────────────────────────────────────────
 export function HelpPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const items = [
-    { q: 'How do I add a transaction?', a: 'Tap the + button at the bottom, then choose Income or Expense.' },
-    { q: 'How do I add an account?', a: 'Tap + → Account, or use the "+ Add" button next to "Your accounts".' },
-    { q: 'How do I set a savings goal?', a: 'Go to Settings tab and fill in the Savings Goal section.' },
-    { q: 'Why is my net worth 0?', a: 'Add your accounts with their current balances. Net worth is the sum of all account balances.' },
+  const onboarding = [
+    { step: '1', title: 'Add your accounts', desc: 'Tap + → Account. Add every wallet, bank, or savings account with its current balance. Your net worth is the sum of all balances.' },
+    { step: '2', title: 'Record income & expenses', desc: 'Tap the + button at the bottom. Choose Income when money comes in, Expense when it goes out. Always pick the right account so balances stay accurate.' },
+    { step: '3', title: 'Set a savings goal', desc: 'Go to Settings → Savings Goal. Enter a title, your current saved amount, and your target. Track progress from the Home screen.' },
+    { step: '4', title: 'Use the Vault for precious savings', desc: 'Mark an account as Vault to separate it from your spendable balance. Vault accounts can be hidden from your net worth total.' },
+    { step: '5', title: 'Track who owes you (and who you owe)', desc: 'Tap + → Lender to record money someone owes you. Use the Money Tracker on Home to also log debts you owe others. Swipe left/right to switch views.' },
+    { step: '6', title: 'Set monthly budgets', desc: 'Go to Insights → Budgeting. Add a limit per category. You\'ll see a live progress bar and a warning if you\'re on track to overspend.' },
+  ]
+  const faq = [
+    { q: 'Why is my net worth 0?', a: 'Add your accounts with their current balances. Net worth is the sum of all account balances plus money owed to you.' },
     { q: 'How does the spending chart work?', a: 'The chart shows cumulative income vs expenses day-by-day for the selected month.' },
-    { q: 'Can I filter by month?', a: 'Yes — tap "This month" on the Overview section to pick any month.' },
+    { q: 'Can I filter by month?', a: 'Yes — tap the month label on the Overview section to pick any month.' },
+    { q: 'What is the Vault?', a: 'A special account type for savings you don\'t want to count as spendable. Toggle visibility per account.' },
+    { q: 'How do recurring reminders work?', a: 'Add a recurring income or expense. When the due date arrives, tap Record to log it as a real transaction.' },
+    { q: 'Can I search my data?', a: 'Yes — tap the search icon in the top bar to search accounts, transactions, notes, and more.' },
   ]
   return (
-    <Panel open={open} onClose={onClose} eyebrow="SUPPORT" title="Help & FAQ">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {items.map((item) => (
+    <Panel open={open} onClose={onClose} eyebrow="SUPPORT" title="Help & Guide">
+      <p style={{ margin: '0 0 16px', fontSize: 11, color: 'var(--muted)', lineHeight: 1.6 }}>New here? Follow these steps to get set up in minutes.</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
+        {onboarding.map((item) => (
+          <div key={item.step} className="glass-panel" style={{ padding: '12px 14px', borderRadius: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+            <div style={{ width: 26, height: 26, borderRadius: 9, background: 'linear-gradient(135deg,#7168db,#a99cf5)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{item.step}</div>
+            <div>
+              <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 12 }}>{item.title}</p>
+              <p style={{ margin: 0, fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>{item.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: '0 0 12px', fontSize: 10, fontWeight: 800, letterSpacing: '.1em', color: 'var(--muted)' }}>FAQ</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {faq.map((item) => (
           <div key={item.q} className="glass-panel" style={{ padding: '12px 14px', borderRadius: 16 }}>
             <p style={{ margin: '0 0 5px', fontWeight: 700, fontSize: 12 }}>{item.q}</p>
             <p style={{ margin: 0, fontSize: 11, color: 'var(--muted)', lineHeight: 1.5 }}>{item.a}</p>
