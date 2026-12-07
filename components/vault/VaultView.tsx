@@ -41,7 +41,8 @@ export function VaultView({
             <button className="icon-button" onClick={onToggleHideAmounts} aria-label="Toggle amounts">
               {hideAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
             </button>
-            <button className="text-button" onClick={onAdd}>
+            <button className="text-button" onClick={onAdd}  style={{ padding: '.2rem' }}
+>
               <Plus style={{ width: 12 }} /> Add
             </button>
           </div>

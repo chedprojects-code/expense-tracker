@@ -207,7 +207,8 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
         <h2 className="text-2xl font-bold">Your Banks</h2>
         <button
           onClick={() => setShowAddDialog(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-[#18ad99] hover:bg-[#159b89] text-white rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-[#18ad99] hover:bg-[#159b89] text-white rounded-lg transition-colors"  style={{ padding: '.2rem' }}
+
         >
           <Plus className="w-5 h-5" />
           Add Bank
@@ -232,7 +233,8 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
           <p className="text-gray-500">No bank accounts yet</p>
           <button
             onClick={() => setShowAddDialog(true)}
-            className="mt-4 px-4 py-2 bg-[#18ad99] text-white rounded-lg"
+            className="mt-4 px-4 py-2 bg-[#18ad99] text-white rounded-lg"  style={{ padding: '.2rem' }}
+
           >
             Add Your First Bank
           </button>

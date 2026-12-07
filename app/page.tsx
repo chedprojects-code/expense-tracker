@@ -287,7 +287,8 @@ export default function Page() {
                     <div className="glass-panel empty-notes" style={{ borderRadius: 20, padding: '24px 16px' }}>
                       <CreditCard style={{ width: 24, color: '#18ad99' }} />
                       <p>No accounts yet</p>
-                      <button className="text-button" onClick={() => openAccount()}>Add your first account</button>
+                      <button className="text-button"  style={{ padding: '.2rem' }}
+ onClick={() => openAccount()}>Add your first account</button>
                     </div>
                   ) : (
                     <div className="account-row">
@@ -447,7 +448,7 @@ export default function Page() {
                   <AnimatePresence initial={false}>
                     {!collapsed['savings-goal'] && <motion.div key="savings-goal" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
                       {goal ? (
-                        <section className="glass-panel goal-card" style={{ cursor: 'pointer' }} onClick={() => setActive('Settings')}>
+                        <section className="glass-panel goal-card " style={{ cursor: 'pointer' }} onClick={() => setActive('Settings')} >
                           <div className="goal-icon"><Target /></div>
                           <div className="goal-copy">
                             <p className="eyebrow">SAVINGS GOAL</p>

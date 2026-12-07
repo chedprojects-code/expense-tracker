@@ -30,7 +30,8 @@ export function DebtTracker({ debts, accounts, collapsed, onToggleCollapse, onAd
         title=""
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <motion.button whileTap={{ scale: 0.93 }} className="text-button" onClick={onAdd}>
+            <motion.button whileTap={{ scale: 0.93 }} className="text-button" onClick={onAdd}  style={{ padding: '.2rem' }}
+>
               <Plus style={{ width: 13 }} /> Add
             </motion.button>
             <motion.button whileTap={{ scale: 0.93 }} className="icon-button" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand debts' : 'Collapse debts'}>

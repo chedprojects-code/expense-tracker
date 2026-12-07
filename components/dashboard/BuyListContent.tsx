@@ -95,7 +95,7 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
                 </label>
                 <div className="buy-item-form-actions">
                   <button type="button" className="buy-item-cancel" onClick={() => setAddingCategory(null)}>Cancel</button>
-                  <button type="submit" className="primary-button" style={{ margin: 0 }}>
+                  <button type="submit" className="primary-button" style={{ margin: 0, padding: '.3rem'}}>
                     <Plus style={{ width: 14 }} /> Add item
                   </button>
                 </div>

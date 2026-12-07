@@ -297,7 +297,8 @@ export function QuickAddSheet({
                 <span>Transfer<small>Move between accounts</small></span>
               </button>
              
-              <button onClick={onAccount}>
+              <button onClick={onAccount}  style={{ padding: '.2rem' }}
+>
                 <GlassIcon tone="gold"><CreditCard /></GlassIcon>
                 <span>Account<small>Add a wallet</small></span>
               </button>

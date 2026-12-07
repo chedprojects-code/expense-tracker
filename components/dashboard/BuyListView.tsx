@@ -45,7 +45,8 @@ export function BuyListView({ items, onAdd, onToggle, onDelete }: {
           placeholder={`Add a ${tab}...`}
           className="buy-input"
         />
-        <button className="buy-add-btn" onClick={handleAdd} disabled={!input.trim()}>
+        <button  style={{ padding: '.2rem' }}
+ className="buy-add-btn" onClick={handleAdd} disabled={!input.trim()}>
           <Plus style={{ width: 15 }} />
         </button>
       </div>
