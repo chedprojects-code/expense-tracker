@@ -823,9 +823,13 @@ create table if not exists debts (
   name text not null,
   amount numeric not null default 0,
   note text not null default '',
+  date_owed date not null default current_date,
   account_id uuid references accounts(id) on delete set null,
   created_at timestamptz default now()
 );
+
+alter table debts
+  add column if not exists date_owed date not null default current_date;
 
 alter table debts
   add column if not exists account_id uuid references accounts(id) on delete set null;

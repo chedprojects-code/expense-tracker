@@ -129,7 +129,9 @@ export function useExpenseData() {
 
   const [showDebtDialog, setShowDebtDialog] = useState(false)
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
-  const [debtDraft, setDebtDraft] = useState<DebtDraft>({ name: '', amount: '', note: '', account_id: '' })
+  const [debtDraft, setDebtDraft] = useState<DebtDraft>(() => ({
+    name: '', amount: '', note: '', account_id: '', date_owed: formatLocalDate(),
+  }))
 
   const [showFutureExpenseDialog, setShowFutureExpenseDialog] = useState(false)
   const [editingFutureExpense, setEditingFutureExpense] = useState<FutureExpense | null>(null)
@@ -673,8 +675,8 @@ export function useExpenseData() {
   const openDebt = useCallback((debt?: Debt) => {
     setEditingDebt(debt ?? null)
     setDebtDraft(debt
-      ? { name: debt.name, amount: String(debt.amount), note: debt.note, account_id: debt.account_id ?? '' }
-      : { name: '', amount: '', note: '', account_id: '' })
+      ? { name: debt.name, amount: String(debt.amount), note: debt.note, account_id: debt.account_id ?? '', date_owed: debt.date_owed }
+      : { name: '', amount: '', note: '', account_id: '', date_owed: formatLocalDate() })
     setShowDebtDialog(true)
   }, [])
 
@@ -684,7 +686,7 @@ export function useExpenseData() {
   }, [])
 
   const saveDebt = useCallback(async () => {
-    if (!user || !isFormValid(debtDraft, ['name', 'amount'])) return
+    if (!user || !isFormValid(debtDraft, ['name', 'amount', 'date_owed'])) return
     const amount = Number(debtDraft.amount)
     if (!Number.isFinite(amount) || amount <= 0) {
       setActionError('Enter an amount owed greater than zero.')
@@ -698,6 +700,7 @@ export function useExpenseData() {
         amount,
         note: debtDraft.note,
         account_id: debtDraft.account_id || null,
+        date_owed: debtDraft.date_owed,
       })
       setDebts((prev) => editingDebt ? prev.map((item) => item.id === saved.id ? saved : item) : [saved, ...prev])
       announceSuccess(editingDebt ? 'Debt updated.' : 'Debt added.')
@@ -1089,7 +1092,7 @@ export function useExpenseData() {
     ...transactions.map((t) => ({ id: t.id, type: 'transaction' as const, title: t.description || t.category, detail: `${t.type} · ${t.date}`, searchText: `${t.category} ${t.amount}`, date: t.date })),
     ...notes.map((n) => ({ id: n.id, type: 'financialNote' as const, title: n.title, detail: `${n.category} · due ${n.due_date}`, searchText: `${n.amount} ${n.amount_max ?? ''}` })),
     ...lenders.map((l) => ({ id: l.id, type: 'lender' as const, title: l.name, detail: l.note || 'lender', searchText: String(l.amount) })),
-    ...debts.map((debt) => ({ id: debt.id, type: 'debt' as const, title: debt.name, detail: debt.note || 'money I owe', searchText: String(debt.amount) })),
+    ...debts.map((debt) => ({ id: debt.id, type: 'debt' as const, title: debt.name, detail: debt.note || 'money I owe', searchText: `${debt.amount} ${debt.date_owed}` })),
     ...futureExpenses.map((f) => ({ id: f.id, type: 'futureExpense' as const, title: f.title, detail: `${f.category} · due ${f.due_date}`, searchText: String(f.amount) })),
     ...plainNotes.map((p) => ({ id: p.id, type: 'plainNote' as const, title: p.title, detail: p.body.slice(0, 40), searchText: p.body })),
     ...buyListItems.map((b) => ({

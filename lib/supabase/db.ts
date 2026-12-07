@@ -429,6 +429,7 @@ export type Debt = {
   amount: number
   note: string
   account_id: string | null
+  date_owed: string
   created_at: string
 }
 

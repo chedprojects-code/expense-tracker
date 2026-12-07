@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { CircleMinus, CirclePlus, EyeOff, Eye, HandCoins, Pencil, Plus, Trash2, ChevronRight, ChevronDown } from 'lucide-react'
 import { fmt, type Account, type Debt, type Lender } from '@/lib/supabase/db'
 import { SectionTitle } from '@/components/dashboard/ui'
+import { parseLocalDate } from '@/lib/date-utils'
 
 interface Props {
   lenders: Lender[]
@@ -144,7 +145,7 @@ export function LenderDebtSwiper(props: Props) {
                           <div className="lender-avatar" style={{ background: 'linear-gradient(135deg,#d878a1,#f0a8c8)' }}>{debt.name[0].toUpperCase()}</div>
                           <div className="lender-info">
                             <p>{debt.name}</p>
-                            <small>{debt.note ? `${debt.note} · ` : ''}{props.accounts.find((a) => a.id === debt.account_id)?.name ?? 'no account'}</small>
+                            <small>Since {parseLocalDate(debt.date_owed).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}{debt.note ? ` · ${debt.note}` : ''} · {props.accounts.find((a) => a.id === debt.account_id)?.name ?? 'no account'}</small>
                           </div>
                           <strong className="lender-amount" style={{ color: '#d878a1' }}>
                             {props.hideLenderAmounts ? '••••' : fmt(debt.amount)}

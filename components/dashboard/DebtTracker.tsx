@@ -7,6 +7,7 @@ import { fmt, type Account, type Debt } from '@/lib/supabase/db'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { SectionTitle } from '@/components/dashboard/ui'
 import type { DebtDraft } from '@/components/dashboard/types'
+import { parseLocalDate } from '@/lib/date-utils'
 
 interface Props {
   debts: Debt[]
@@ -62,7 +63,7 @@ export function DebtTracker({ debts, accounts, collapsed, onToggleCollapse, onAd
                       </div>
                       <div className="lender-info">
                         <p>{debt.name}</p>
-                        <small>{debt.note ? `${debt.note} · ` : ''}{account ? `via ${account.name}` : 'no account linked'}</small>
+                        <small>Since {parseLocalDate(debt.date_owed).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}{debt.note ? ` · ${debt.note}` : ''} · {account ? `via ${account.name}` : 'no account linked'}</small>
                       </div>
                       <strong className="lender-amount" style={{ color: '#d878a1' }}>{fmt(debt.amount)}</strong>
                       <div className="lender-actions">
@@ -105,6 +106,7 @@ export function DebtDialog({ open, draft, setDraft, onSave, onClose, isEditing, 
         <h2>{isEditing ? 'Update debt' : 'Who do you owe?'}</h2>
         <label>Name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Jane Doe" /></label>
         <label>Amount Owed (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
+        <label>Date borrowed<input required type="date" value={draft.date_owed} onChange={(e) => setDraft({ ...draft, date_owed: e.target.value })} /></label>
         <label>Account (optional)
           <select value={draft.account_id} onChange={(e) => setDraft({ ...draft, account_id: e.target.value })}>
             <option value="">No account linked</option>
