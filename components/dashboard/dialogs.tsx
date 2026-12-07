@@ -289,10 +289,10 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
 
   useEffect(() => {
     if (!open) return
-    setAmount(item?.price != null ? String(item.price) : '')
+    setAmount('')
     setAccountId(initialAccountId)
     setError('')
-  }, [open, item?.id, initialAccountId, item?.price])
+  }, [open, item?.id, initialAccountId])
 
   if (!open || !item) return null
 
@@ -320,9 +320,10 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">RECORD PURCHASE</p>
         <h2>{item.title}</h2>
-        <label>Amount paid (NGN)
-          <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} />
+        <label>Actual amount paid (NGN)
+          <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} placeholder="Enter actual amount" />
         </label>
+        {item.price != null && <p style={{ color: 'var(--muted)', fontSize: 10 }}>Planned estimate: {fmt(item.price)}. Enter the amount you actually paid.</p>}
         <label>Paid from
           <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">Unassigned — no balance change</option>
