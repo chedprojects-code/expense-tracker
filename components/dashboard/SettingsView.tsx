@@ -51,7 +51,8 @@ export function SettingsView({ profileDraft, setProfileDraft, onSaveProfile, sav
           <div className="money-input">
             <span>Target</span>
             <AmountInput min={0.01} step={0.01} value={goalDraft.target} onValueChange={(target) => setGoalDraft({ ...goalDraft, target })} placeholder="100000" />
-            <button onClick={onSaveGoal} aria-label="Save goal"><Save /></button>
+            <button onClick={onSaveGoal} aria-label="Save goal"  style={{ padding: '.2rem' }}
+><Save /></button>
           </div>
         </div>
       </div>

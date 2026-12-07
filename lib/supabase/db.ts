@@ -422,6 +422,16 @@ export type Lender = {
   created_at: string
 }
 
+export type Debt = {
+  id: string
+  user_id: string
+  name: string
+  amount: number
+  note: string
+  account_id: string | null
+  created_at: string
+}
+
 export async function getLenders(userId: string): Promise<Lender[]> {
   const supabase = createClient()
   const { data, error } = await supabase.from('lenders').select('*').eq('user_id', userId).order('created_at', { ascending: false })
@@ -454,6 +464,27 @@ export async function recordLenderRepayment(lenderId: string, accountId: string)
 export async function deleteLender(id: string) {
   const supabase = createClient()
   const { error } = await supabase.from('lenders').delete().eq('id', id)
+  throwOnSupabaseError(error)
+}
+
+// ─── Debts ────────────────────────────────────────────────────────────────────
+export async function getDebts(userId: string): Promise<Debt[]> {
+  const supabase = createClient()
+  const { data, error } = await supabase.from('debts').select('*').eq('user_id', userId).order('created_at', { ascending: false })
+  throwOnSupabaseError(error)
+  return data ?? []
+}
+
+export async function upsertDebt(debt: Omit<Debt, 'created_at'>): Promise<Debt> {
+  const supabase = createClient()
+  const { data, error } = await supabase.from('debts').upsert(debt).select('*').single()
+  throwOnSupabaseError(error)
+  return data
+}
+
+export async function deleteDebt(id: string, userId: string) {
+  const supabase = createClient()
+  const { error } = await supabase.from('debts').delete().eq('id', id).eq('user_id', userId)
   throwOnSupabaseError(error)
 }
 

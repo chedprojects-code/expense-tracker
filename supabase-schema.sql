@@ -816,8 +816,6 @@ with check (
   )
 );
 
-notify pgrst, 'reload schema';
-
 -- Debts (money I owe to others)
 create table if not exists debts (
   id uuid primary key default gen_random_uuid(),
@@ -829,9 +827,14 @@ create table if not exists debts (
   created_at timestamptz default now()
 );
 
+alter table debts
+  add column if not exists account_id uuid references accounts(id) on delete set null;
+
 alter table debts enable row level security;
 drop policy if exists "Users can manage their own debts" on debts;
-create policy "Users can manage their own debts" on debts for all using (auth.uid() = user_id);
+create policy "Users can manage their own debts" on debts
+  for all using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 do $$ begin
   if not exists (

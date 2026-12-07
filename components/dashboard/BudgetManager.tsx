@@ -138,7 +138,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
           <AmountInput aria-label="Budget amount" min={0.01} step={0.01} value={amount} onValueChange={setAmount} placeholder="Enter amount" />
         </label>
         <div className="budget-form-actions">
-          <button className="primary-button" type="submit" disabled={saving} style={{ margin: 0 }}>
+          <button className="primary-button" type="submit" disabled={saving} style={{ margin: 0 , padding: '.3rem'}}>
             <Save style={{ width: 14 }} /> {saving ? 'Saving…' : editingBudget ? 'Update budget' : 'Add budget'}
           </button>
           {editingBudget && (

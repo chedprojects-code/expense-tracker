@@ -120,7 +120,7 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
                   <option value="want">Want</option>
                 </select>
               </label>
-              <button className="primary-button" onClick={handleSaveEdit} disabled={!editTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button className="primary-button" onClick={handleSaveEdit} disabled={!editTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6 , padding: '.3rem'}}>
                 <Save style={{ width: 14 }} /> Save Changes
               </button>
             </motion.div>

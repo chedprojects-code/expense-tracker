@@ -11,6 +11,7 @@ export type DashboardSearchType =
   | 'transaction'
   | 'futureExpense'
   | 'lender'
+  | 'debt'
   | 'financialNote'
   | 'plainNote'
   | 'buyListItem'

@@ -53,7 +53,7 @@ export function NoteDialog({ open, draft, setDraft, onSave, onClose, isEditing }
             <option>Pay</option>
           </select>
         </label>
-        <button className="primary-button" type="submit"><Save /> Save note</button>
+        <button className="primary-button border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "   style={{ padding: '.2rem' }} type="submit"><Save /> Save note</button>
       </motion.form>
     </motion.div>
   )
@@ -177,7 +177,8 @@ export function AccountDialog({ open, draft, setDraft, onSave, onClose, isEditin
             ))}
           </div>
         </label>
-        <button className="primary-button" type="submit"><Save /> Save account</button>
+        <button className="primary-button  border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.2rem' }}
+ type="submit"><Save /> Save account</button>
       </motion.form>
     </motion.div>
   )
@@ -267,7 +268,7 @@ export function TxDialog({ open, draft, setDraft, onSave, onClose, isEditing, ac
             This date is before {backdatedAccounts.map((account) => `${account.name}’s starting balance`).join(' and ')}. Those balances will not change.
           </p>
         )}
-        <button className="primary-button" type="submit"><Save /> Save {draft.type === 'transfer' ? 'transfer' : 'transaction'}</button>
+        <button className="primary-button  border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.2rem' }} type="submit"><Save /> Save {draft.type === 'transfer' ? 'transfer' : 'transaction'}</button>
       </motion.form>
     </motion.div>
   )
@@ -329,7 +330,7 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
           </select>
         </label>
         {error && <p role="alert" style={{ color: '#c44', fontSize: 11 }}>{error}</p>}
-        <button className="primary-button" type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : 'Save purchase'}</button>
+        <button className="primary-button  border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.2rem' }} type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : 'Save purchase'}</button>
       </motion.form>
     </motion.div>
   )
@@ -391,7 +392,7 @@ export function FutureExpensePaymentDialog({ open, item, accounts, initialAccoun
           </select>
         </label>
         {error && <p role="alert" style={{ color: '#c44', fontSize: 11 }}>{error}</p>}
-        <button className="primary-button" type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : 'Record payment'}</button>
+        <button className="primary-button "  style={{ padding: '.2rem' }} type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : 'Record payment'}</button>
       </motion.form>
     </motion.div>
   )
@@ -452,7 +453,7 @@ export function RecurringDialog({ open, draft, setDraft, accounts, onSave, onClo
             <input required type="date" value={draft.next_date} onChange={(e) => setDraft({ ...draft, next_date: e.target.value })} />
           </label>
         </div>
-        <button className="primary-button" type="submit"><Save /> Save reminder</button>
+        <button className="primary-button" type="submit"  style={{ padding: '.2rem' }}><Save /> Save reminder</button>
       </motion.form>
     </motion.div>
   )
@@ -490,7 +491,7 @@ export function LenderDialog({ open, draft, setDraft, onSave, onClose, isEditing
         </label>
         <label>Note (optional)<input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="e.g. Borrowed for rent" /></label>
         {accounts.length === 0 && <p role="status" style={{ color: 'var(--muted)', fontSize: 10 }}>Add an account before recording a loan.</p>}
-        <button className="primary-button" type="submit" disabled={accounts.length === 0}><Save /> Save lender</button>
+        <button className="primary-button" type="submit"  style={{ padding: '.2rem' }} disabled={accounts.length === 0}><Save /> Save lender</button>
       </motion.form>
     </motion.div>
   )
@@ -545,7 +546,8 @@ export function LenderRepaymentDialog({ lender, accounts, hideAmount, onSave, on
           </select>
         </label>
         {accounts.length === 0 && <p role="status" style={{ color: 'var(--muted)', fontSize: 10 }}>Add an account before recording a repayment.</p>}
-        <button className="primary-button" type="submit" disabled={!accountId || saving}>
+        <button className="primary-button" type="submit"  style={{ padding: '.2rem' }}
+ disabled={!accountId || saving}>
           {saving ? <Loader2 className="animate-spin" /> : <Save />} {saving ? 'Recording repayment…' : 'Record repayment'}
         </button>
       </motion.form>
@@ -582,7 +584,7 @@ export function FutureExpenseDialog({ open, draft, setDraft, onSave, onClose, is
             {['Rent', 'Utilities', 'Food & snacks', 'Transport', 'Data & airtime', 'Health', 'Shopping', 'Other'].map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
-        <button className="primary-button" type="submit"><Save /> Save</button>
+        <button className="primary-button" type="submit"  style={{ padding: '.2rem' }}><Save /> Save</button>
       </motion.form>
     </motion.div>
   )

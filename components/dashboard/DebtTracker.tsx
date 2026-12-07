@@ -3,20 +3,10 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, HandCoins, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
-import { fmt, type Account } from '@/lib/supabase/db'
+import { fmt, type Account, type Debt } from '@/lib/supabase/db'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { SectionTitle } from '@/components/dashboard/ui'
 import type { DebtDraft } from '@/components/dashboard/types'
-
-export type Debt = {
-  id: string
-  user_id: string
-  name: string
-  amount: number
-  note: string
-  account_id: string | null
-  created_at: string
-}
 
 interface Props {
   debts: Debt[]
@@ -122,7 +112,8 @@ export function DebtDialog({ open, draft, setDraft, onSave, onClose, isEditing, 
           </select>
         </label>
         <label>Note (optional)<input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="e.g. Borrowed for groceries" /></label>
-        <button className="primary-button" type="submit"><Save /> Save debt</button>
+        <button className="primary-button" type="submit"  style={{ padding: '.2rem' }}
+><Save /> Save debt</button>
       </motion.form>
     </motion.div>
   )

@@ -3,9 +3,8 @@
 import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CircleMinus, CirclePlus, EyeOff, Eye, HandCoins, Pencil, Plus, Trash2, ChevronRight, ChevronDown } from 'lucide-react'
-import { fmt, type Account, type Lender } from '@/lib/supabase/db'
+import { fmt, type Account, type Debt, type Lender } from '@/lib/supabase/db'
 import { SectionTitle } from '@/components/dashboard/ui'
-import type { Debt } from './DebtTracker'
 
 interface Props {
   lenders: Lender[]

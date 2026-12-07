@@ -8,6 +8,7 @@ import {
   upsertAccount, deleteAccount, updateAccountVaultVisibility,
   upsertSavingsGoal, saveTransaction, deleteTransaction, updateProfile,
   getLenders, upsertLender, deleteLender, recordLenderRepayment as recordLenderRepaymentDb,
+  getDebts, upsertDebt, deleteDebt as deleteDebtDb,
   getFutureExpenses, upsertFutureExpense, deleteFutureExpense, settleFutureExpense,
   getPlainNotes, upsertPlainNote, deletePlainNote, updatePlainNoteFlags,
   getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, unpurchaseBuyListItem,
@@ -17,14 +18,14 @@ import {
   applyDailyInterest,
   updateNotesSortOrder, updatePlainNotesSortOrder, updateBuyListSortOrder,
   type Account, type Note, type SavingsGoal, type Transaction, type Notification, type Lender, type FutureExpense, type PlainNote, type BuyListItem,
-  type RecurringTransaction, type MonthlyBudget,
+  type RecurringTransaction, type MonthlyBudget, type Debt,
 } from '@/lib/supabase/db'
 import {
   createAccountDraft, createGoalDraft, createNoteDraft, createProfileDraft, createTxDraft,
   createLenderDraft, createFutureExpenseDraft, createRecurringDraft,
   generateId, getViewPeriodLabel, isFormValid, shiftMonth as getShiftedMonth,
 } from '@/lib/expense-utils'
-import type { GoalDraft, LenderDraft, FutureExpenseDraft, DashboardSearchItem, RecurringDraft } from '@/components/dashboard/types'
+import type { GoalDraft, LenderDraft, DebtDraft, FutureExpenseDraft, DashboardSearchItem, RecurringDraft } from '@/components/dashboard/types'
 import { createClient } from '@/lib/supabase/client'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { formatLocalDate } from '@/lib/date-utils'
@@ -126,6 +127,10 @@ export function useExpenseData() {
   const [lenderDraft, setLenderDraft] = useState<LenderDraft>(() => createLenderDraft())
   const [lenderToRepay, setLenderToRepay] = useState<Lender | null>(null)
 
+  const [showDebtDialog, setShowDebtDialog] = useState(false)
+  const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
+  const [debtDraft, setDebtDraft] = useState<DebtDraft>({ name: '', amount: '', note: '', account_id: '' })
+
   const [showFutureExpenseDialog, setShowFutureExpenseDialog] = useState(false)
   const [editingFutureExpense, setEditingFutureExpense] = useState<FutureExpense | null>(null)
   const [futureExpenseDraft, setFutureExpenseDraft] = useState<FutureExpenseDraft>(() => createFutureExpenseDraft())
@@ -150,6 +155,7 @@ export function useExpenseData() {
   const [goal, setGoal] = useState<SavingsGoal | null>(null)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [lenders, setLenders] = useState<Lender[]>([])
+  const [debts, setDebts] = useState<Debt[]>([])
   const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([])
   const [recurringTransactions, setRecurringTransactions] = useState<RecurringTransaction[]>([])
   const [monthlyBudgets, setMonthlyBudgets] = useState<MonthlyBudget[]>([])
@@ -163,7 +169,7 @@ export function useExpenseData() {
     if (!user) return
     setDataLoading(true)
     try {
-      const [p, a, t, n, g, notifs, lnds, fe, pn, bl, recurring] = await Promise.all([
+      const [p, a, t, n, g, notifs, lnds, ds, fe, pn, bl, recurring] = await Promise.all([
         getProfile(user.id),
         getAccounts(user.id),
         getTransactions(user.id),
@@ -171,6 +177,7 @@ export function useExpenseData() {
         getSavingsGoal(user.id),
         getNotifications(user.id),
         getLenders(user.id),
+        getDebts(user.id),
         getFutureExpenses(user.id),
         getPlainNotes(user.id),
         getBuyListItems(user.id),
@@ -188,6 +195,7 @@ export function useExpenseData() {
       setGoal(g)
       setNotifications(notifs)
       setLenders(lnds)
+      setDebts(ds)
       setFutureExpenses(fe)
       setPlainNotes(pn)
       setBuyListItems(bl)
@@ -233,6 +241,7 @@ export function useExpenseData() {
   }, [user])
   const refreshTransactions = useCallback(async () => { if (user) setTransactions(await getTransactions(user.id)) }, [user])
   const refreshLenders = useCallback(async () => { if (user) setLenders(await getLenders(user.id)) }, [user])
+  const refreshDebts = useCallback(async () => { if (user) setDebts(await getDebts(user.id)) }, [user])
   const refreshFutureExpenses = useCallback(async () => { if (user) setFutureExpenses(await getFutureExpenses(user.id)) }, [user])
 
   // ── Realtime subscriptions ──────────────────────────────────────────────────
@@ -254,6 +263,7 @@ export function useExpenseData() {
         notesSortTimer.current = setTimeout(() => refreshNotes(), 600)
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lenders', filter: `user_id=eq.${user.id}` }, () => refreshLenders())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'debts', filter: `user_id=eq.${user.id}` }, () => refreshDebts())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'future_expenses', filter: `user_id=eq.${user.id}` }, () => refreshFutureExpenses())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'plain_notes', filter: `user_id=eq.${user.id}` }, () => {
         if (plainSortTimer.current) clearTimeout(plainSortTimer.current)
@@ -270,21 +280,22 @@ export function useExpenseData() {
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [user, viewMonth, viewYear, refreshTransactions, refreshAccounts, refreshNotes, refreshLenders, refreshFutureExpenses, refreshPlainNotes, refreshBuyList, refreshRecurringTransactions])
+  }, [user, viewMonth, viewYear, refreshTransactions, refreshAccounts, refreshNotes, refreshLenders, refreshDebts, refreshFutureExpenses, refreshPlainNotes, refreshBuyList, refreshRecurringTransactions])
 
   // ── Derived values ──────────────────────────────────────────────────────────
   const stats = calcStats(transactions, viewMonth, viewYear)
   const chart = buildChartPaths(transactions, viewMonth, viewYear)
   const totalLent = lenders.reduce((sum, l) => sum + l.amount, 0)
+  const totalDebt = debts.reduce((sum, debt) => sum + debt.amount, 0)
   const totalFutureExpenses = futureExpenses.filter((f) => !f.paid_at).reduce((sum, f) => sum + f.amount, 0)
   const vaultAccounts = accounts.filter((a) => a.is_vault)
   const vaultTotal = vaultAccounts.reduce((sum, a) => sum + a.balance, 0)
   const hiddenVaultTotal = vaultAccounts.filter((a) => a.vault_hidden).reduce((sum, a) => sum + a.balance, 0)
   const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
   const hiddenLendersTotal = lenders.filter((l) => isLenderExcluded(l.id)).reduce((sum, l) => sum + l.amount, 0)
-  const netWorth = accounts.reduce((sum, a) => sum + a.balance, 0) + totalLent - hiddenVaultTotal - hiddenLendersTotal
+  const netWorth = accounts.reduce((sum, a) => sum + a.balance, 0) + totalLent - totalDebt - hiddenVaultTotal - hiddenLendersTotal
   const spendableLent = lenders.filter((lender) => !isLenderExcluded(lender.id)).reduce((sum, lender) => sum + lender.amount, 0)
-  const spendableWorth = accounts.filter((a) => !excludedAccounts.includes(a.id) && !(a.is_vault && a.vault_hidden)).reduce((sum, a) => sum + a.balance, 0) + spendableLent
+  const spendableWorth = accounts.filter((a) => !excludedAccounts.includes(a.id) && !(a.is_vault && a.vault_hidden)).reduce((sum, a) => sum + a.balance, 0) + spendableLent - totalDebt
   const netAfterFuture = netWorth - totalFutureExpenses
   const spendableAfterFuture = spendableWorth - totalFutureExpenses
   const goalPercent = goal ? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100)) : 0
@@ -658,6 +669,69 @@ export function useExpenseData() {
     }
   }, [lenders, announceSuccess])
 
+  // ── Debts CRUD ──────────────────────────────────────────────────────────────
+  const openDebt = useCallback((debt?: Debt) => {
+    setEditingDebt(debt ?? null)
+    setDebtDraft(debt
+      ? { name: debt.name, amount: String(debt.amount), note: debt.note, account_id: debt.account_id ?? '' }
+      : { name: '', amount: '', note: '', account_id: '' })
+    setShowDebtDialog(true)
+  }, [])
+
+  const closeDebt = useCallback(() => {
+    setShowDebtDialog(false)
+    setEditingDebt(null)
+  }, [])
+
+  const saveDebt = useCallback(async () => {
+    if (!user || !isFormValid(debtDraft, ['name', 'amount'])) return
+    const amount = Number(debtDraft.amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setActionError('Enter an amount owed greater than zero.')
+      return
+    }
+    try {
+      const saved = await upsertDebt({
+        id: editingDebt?.id ?? generateId(),
+        user_id: user.id,
+        name: debtDraft.name.trim(),
+        amount,
+        note: debtDraft.note,
+        account_id: debtDraft.account_id || null,
+      })
+      setDebts((prev) => editingDebt ? prev.map((item) => item.id === saved.id ? saved : item) : [saved, ...prev])
+      announceSuccess(editingDebt ? 'Debt updated.' : 'Debt added.')
+      closeDebt()
+    } catch (err) {
+      console.error('[saveDebt]', err)
+      setActionError('Could not save this debt. Please try again.')
+    }
+  }, [user, debtDraft, editingDebt, closeDebt, announceSuccess])
+
+  const removeDebt = useCallback(async (id: string) => {
+    if (!user) return
+    try {
+      await deleteDebtDb(id, user.id)
+      setDebts((prev) => prev.filter((debt) => debt.id !== id))
+      announceSuccess('Debt deleted.')
+    } catch (err) {
+      console.error('[removeDebt]', err)
+      setActionError('Could not delete this debt. Please try again.')
+    }
+  }, [user, announceSuccess])
+
+  const markDebtPaid = useCallback(async (id: string) => {
+    if (!user) return
+    try {
+      await deleteDebtDb(id, user.id)
+      setDebts((prev) => prev.filter((debt) => debt.id !== id))
+      announceSuccess('Debt marked as paid.')
+    } catch (err) {
+      console.error('[markDebtPaid]', err)
+      setActionError('Could not mark this debt as paid. Please try again.')
+    }
+  }, [user, announceSuccess])
+
   // ── Future Expenses CRUD ─────────────────────────────────────────────────────────
   const openFutureExpense = useCallback((item?: FutureExpense) => {
     setEditingFutureExpense(item ?? null)
@@ -1015,6 +1089,7 @@ export function useExpenseData() {
     ...transactions.map((t) => ({ id: t.id, type: 'transaction' as const, title: t.description || t.category, detail: `${t.type} · ${t.date}`, searchText: `${t.category} ${t.amount}`, date: t.date })),
     ...notes.map((n) => ({ id: n.id, type: 'financialNote' as const, title: n.title, detail: `${n.category} · due ${n.due_date}`, searchText: `${n.amount} ${n.amount_max ?? ''}` })),
     ...lenders.map((l) => ({ id: l.id, type: 'lender' as const, title: l.name, detail: l.note || 'lender', searchText: String(l.amount) })),
+    ...debts.map((debt) => ({ id: debt.id, type: 'debt' as const, title: debt.name, detail: debt.note || 'money I owe', searchText: String(debt.amount) })),
     ...futureExpenses.map((f) => ({ id: f.id, type: 'futureExpense' as const, title: f.title, detail: `${f.category} · due ${f.due_date}`, searchText: String(f.amount) })),
     ...plainNotes.map((p) => ({ id: p.id, type: 'plainNote' as const, title: p.title, detail: p.body.slice(0, 40), searchText: p.body })),
     ...buyListItems.map((b) => ({
@@ -1103,6 +1178,10 @@ export function useExpenseData() {
     showLenderDialog, lenderDraft, setLenderDraft, editingLender,
     openLender, closeLender, saveLender, removeLender,
     lenderToRepay, openLenderRepayment, closeLenderRepayment, saveLenderRepayment,
+    // debts
+    debts, totalDebt,
+    showDebtDialog, debtDraft, setDebtDraft, editingDebt,
+    openDebt, closeDebt, saveDebt, removeDebt, markDebtPaid,
     // future expenses
     futureExpenses, totalFutureExpenses,
     showFutureExpenseDialog, futureExpenseDraft, setFutureExpenseDraft, editingFutureExpense,

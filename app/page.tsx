@@ -25,7 +25,7 @@ import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { HomeSkeleton } from '@/components/ui/Skeleton'
 import { RecurringPayments } from '@/components/dashboard/RecurringPayments'
 import { LenderDebtSwiper } from '@/components/dashboard/LenderDebtSwiper'
-import { DebtDialog, type Debt } from '@/components/dashboard/DebtTracker'
+import { DebtDialog } from '@/components/dashboard/DebtTracker'
 import type { DashboardSearchItem } from '@/components/dashboard/types'
 import { DEFAULT_NOTE_SEARCH_FILTERS, type NoteSearchFilters } from '@/lib/notes-utils'
 import {
@@ -52,6 +52,7 @@ export default function Page() {
     lenders, totalLent,
     showLenderDialog, lenderDraft, setLenderDraft, editingLender, openLender, closeLender, saveLender, removeLender,
     lenderToRepay, openLenderRepayment, closeLenderRepayment, saveLenderRepayment,
+    debts, showDebtDialog, debtDraft, setDebtDraft, editingDebt, openDebt, closeDebt, saveDebt, removeDebt, markDebtPaid,
     hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
@@ -73,31 +74,6 @@ export default function Page() {
   const hasSpendableExclusions = excludedAccounts.length > 0 || excludedLenders.length > 0 || hiddenLenders.length > 0
   const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
 
-  const [debts, setDebts] = useState<Debt[]>([])
-  const [showDebtDialog, setShowDebtDialog] = useState(false)
-  const [editingDebt, setEditingDebt] = useState<Debt | null>(null)
-  const [debtDraft, setDebtDraft] = useState({ name: '', amount: '', note: '', account_id: '' })
-
-  const openDebt = (debt?: Debt) => {
-    setEditingDebt(debt ?? null)
-    setDebtDraft(debt ? { name: debt.name, amount: String(debt.amount), note: debt.note, account_id: debt.account_id ?? '' } : { name: '', amount: '', note: '', account_id: '' })
-    setShowDebtDialog(true)
-  }
-  const saveDebt = () => {
-    const amount = Number(debtDraft.amount)
-    if (!debtDraft.name.trim() || !Number.isFinite(amount) || amount <= 0) return
-    if (editingDebt) {
-      setDebts((prev) => prev.map((d) => d.id === editingDebt.id ? { ...d, name: debtDraft.name, amount, note: debtDraft.note, account_id: debtDraft.account_id || null } : d))
-    } else {
-      const id = Math.random().toString(36).slice(2)
-      setDebts((prev) => [...prev, { id, user_id: '', name: debtDraft.name, amount, note: debtDraft.note, account_id: debtDraft.account_id || null, created_at: new Date().toISOString() }])
-    }
-    setShowDebtDialog(false)
-    setEditingDebt(null)
-  }
-  const removeDebt = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id))
-  const markDebtPaid = (id: string) => setDebts((prev) => prev.filter((d) => d.id !== id))
-
   const [notesTab, setNotesTab] = useState<'financial' | 'plain' | 'buylist'>('financial')
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
   const [noteSearchFilters, setNoteSearchFilters] = useState<NoteSearchFilters>(DEFAULT_NOTE_SEARCH_FILTERS)
@@ -109,7 +85,7 @@ export default function Page() {
   const handleSelectSearchResult = (item: DashboardSearchItem) => {
     const sectionMap: Record<string, string> = {
       account: 'Home', transaction: 'Insights', financialNote: 'Notes', plainNote: 'Notes',
-      buyListItem: 'Notes', lender: 'Home', futureExpense: 'Home', goal: 'Settings',
+      buyListItem: 'Notes', lender: 'Home', debt: 'Home', futureExpense: 'Home', goal: 'Settings',
     }
     const tabMap: Record<string, 'financial' | 'plain' | 'buylist'> = {
       financialNote: 'financial', plainNote: 'plain', buyListItem: 'buylist',
@@ -655,7 +631,7 @@ export default function Page() {
         draft={debtDraft}
         setDraft={setDebtDraft}
         onSave={saveDebt}
-        onClose={() => { setShowDebtDialog(false); setEditingDebt(null) }}
+        onClose={closeDebt}
         isEditing={editingDebt !== null}
         accounts={accounts}
       />

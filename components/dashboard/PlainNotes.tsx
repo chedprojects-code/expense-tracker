@@ -318,7 +318,7 @@ export function PlainNotes({
               <label>Due date (optional)
                 <input type="date" value={draftDueDate} onChange={(e) => setDraftDueDate(e.target.value)} />
               </label>
-              <button className="primary-button" onClick={handleSave} disabled={!draftTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
+              <button className="primary-button"  style={{ padding: '.2rem' }} onClick={handleSave} disabled={!draftTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
                 <Save style={{ width: 14 }} />{editing ? 'Update Note' : 'Save Note'}
               </button>
             </motion.div>
