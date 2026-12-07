@@ -1496,7 +1496,7 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
     .buy-tab-add { width: 27px; height: 27px; }
   }
 
-button:has(> svg:only-child),
+button:has(> svg:only-child):not(.buy-check):not(.auth-eye),
 .note-copy-button {
   padding: 0;
   border: 1px solid var(--line);
@@ -1505,18 +1505,18 @@ button:has(> svg:only-child),
   transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
 }
 
-button:has(> svg:only-child):hover:not(:disabled),
+button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled),
 .note-copy-button:hover {
   border-color: rgba(24,173,153,.32);
   box-shadow: 0 3px 8px rgba(27,88,77,.16);
 }
 
-.dark-mode button:has(> svg:only-child),
+.dark-mode button:has(> svg:only-child):not(.buy-check):not(.auth-eye),
 .dark-mode .note-copy-button {
   box-shadow: 0 2px 6px rgba(0,0,0,.24);
 }
 
-.dark-mode button:has(> svg:only-child):hover:not(:disabled),
+.dark-mode button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled),
 .dark-mode .note-copy-button:hover {
   box-shadow: 0 3px 8px rgba(0,0,0,.32);
 }
