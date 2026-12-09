@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarClock, CircleHelp, CreditCard,
-  HandCoins, Home, Moon, Plus, Search, Settings2, ShieldCheck, Sparkles, Sun,
+  ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CalendarClock, CircleAlert, CircleHelp, CreditCard,
+  Bell, HandCoins, Home, Moon, Plus, Search, Settings2, ShieldCheck, Sparkles, Sun,
   WalletCards, X,
 } from 'lucide-react'
 import { GlassIcon } from './ui'
 import type { DashboardSearchItem } from './types'
-import { matchesNoteSearchFilters, type NoteSearchFilters, DEFAULT_NOTE_SEARCH_FILTERS } from '@/lib/notes-utils'
+import { getNoteDueLabel, getNoteDueStatus, matchesNoteSearchFilters, type NoteSearchFilters, DEFAULT_NOTE_SEARCH_FILTERS } from '@/lib/notes-utils'
 import { type Note, type PlainNote } from '@/lib/supabase/db'
 
 export function DashboardHeader({
@@ -38,7 +38,9 @@ export function DashboardHeader({
   onSettings: () => void
 }) {
   const [searchOpen, setSearchOpen] = useState(false)
+  const [dueRemindersOpen, setDueRemindersOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const dueRemindersRef = useRef<HTMLDivElement>(null)
   const query = noteSearchFilters.query
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const allNotes = [...notes, ...plainNotes]
@@ -71,15 +73,59 @@ export function DashboardHeader({
   const hasActiveFilters = Boolean(
     normalizedQuery || noteSearchFilters.tag || noteSearchFilters.due !== 'all' || noteSearchFilters.status !== 'active'
   )
+  const collectDueReminders = (items: Array<Note | PlainNote>, type: 'financialNote' | 'plainNote') =>
+    items.flatMap((note) => {
+      if (note.archived || !note.due_date) return []
+      const status = getNoteDueStatus(note.due_date)
+      if (!['overdue', 'today', 'soon'].includes(status)) return []
+      return [{ id: note.id, type, title: note.title, dueDate: note.due_date, status }]
+    })
+  const dueReminderItems = [
+    ...collectDueReminders(notes, 'financialNote'),
+    ...collectDueReminders(plainNotes, 'plainNote'),
+  ].sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+  const overdueCount = dueReminderItems.filter((item) => item.status === 'overdue').length
+  const upcomingCount = dueReminderItems.length - overdueCount
+  const dueReminderCount = overdueCount + upcomingCount
 
   const selectResult = (item: DashboardSearchItem) => {
     onSelectSearchResult(item)
     setSearchOpen(false)
   }
 
+  const selectDueReminder = (item: typeof dueReminderItems[number]) => {
+    onNoteSearchFiltersChange(DEFAULT_NOTE_SEARCH_FILTERS)
+    onSelectSearchResult({
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      detail: getNoteDueLabel(item.dueDate),
+      date: item.dueDate,
+    })
+    setDueRemindersOpen(false)
+  }
+
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus()
   }, [searchOpen])
+
+  useEffect(() => {
+    if (!dueRemindersOpen) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !dueRemindersRef.current?.contains(event.target)) {
+        setDueRemindersOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDueRemindersOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [dueRemindersOpen])
 
   return (
     <header className="topbar">
@@ -93,10 +139,78 @@ export function DashboardHeader({
             <div className="top-actions">
               <button aria-label="Help" onClick={onHelp}><CircleHelp /></button>
               <button aria-label="Toggle dark mode" onClick={onToggleDark}>{dark ? <Sun /> : <Moon />}</button>
-              {/* <button aria-label="Notifications" className="notification" onClick={() => setShowNotifications(true)}>
-                <Bell />
-                {unreadCount > 0 && <i />}
-              </button> */}
+              <div className="due-reminder-wrap" ref={dueRemindersRef}>
+                <button
+                  type="button"
+                  className="due-reminder-button"
+                  aria-label={`Due reminders: ${overdueCount} overdue, ${upcomingCount} due in the next 7 days`}
+                  aria-expanded={dueRemindersOpen}
+                  aria-controls="due-reminders-popover"
+                  onClick={() => setDueRemindersOpen((open) => !open)}
+                >
+                  <Bell />
+                  {dueReminderCount > 0 && <span className="due-reminder-badge">{dueReminderCount}</span>}
+                </button>
+                <AnimatePresence>
+                  {dueRemindersOpen && (
+                    <motion.div
+                      id="due-reminders-popover"
+                      className="due-reminder-popover glass-panel"
+                      role="status"
+                      initial={{ opacity: 0, y: -5, scale: .98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -5, scale: .98 }}
+                    >
+                      <div className="due-reminder-heading">
+                        <div>
+                          <strong>In-app due reminders</strong>
+                          <span>{overdueCount} overdue · {upcomingCount} due in the next 7 days</span>
+                        </div>
+                        {dueReminderCount > 0 && <span className="due-reminder-total">{dueReminderCount}</span>}
+                      </div>
+                      {dueReminderItems.length === 0 ? (
+                        <div className="due-reminder-empty">
+                          <span className="due-reminder-empty-icon">✓</span>
+                          <span>You’re all caught up. No notes are due soon.</span>
+                        </div>
+                      ) : (
+                        <div className="due-reminder-list">
+                          {overdueCount > 0 && (
+                            <section aria-label="Overdue notes">
+                              <p className="due-reminder-group-label">OVERDUE</p>
+                              {dueReminderItems.filter((item) => item.status === 'overdue').map((item) => (
+                                <button key={`${item.type}-${item.id}`} type="button" className="due-reminder-item overdue" onClick={() => selectDueReminder(item)}>
+                                  <span className="due-reminder-item-icon"><CircleAlert /></span>
+                                  <span className="due-reminder-item-copy">
+                                    <strong>{item.title}</strong>
+                                    <small>{item.type === 'financialNote' ? 'Financial note' : 'Plain note'}</small>
+                                  </span>
+                                  <span className="due-reminder-item-date">{getNoteDueLabel(item.dueDate)}</span>
+                                </button>
+                              ))}
+                            </section>
+                          )}
+                          {upcomingCount > 0 && (
+                            <section aria-label="Due soon">
+                              <p className="due-reminder-group-label">{overdueCount > 0 ? 'DUE SOON' : 'UPCOMING'}</p>
+                              {dueReminderItems.filter((item) => item.status !== 'overdue').map((item) => (
+                                <button key={`${item.type}-${item.id}`} type="button" className="due-reminder-item" onClick={() => selectDueReminder(item)}>
+                                  <span className="due-reminder-item-icon"><CalendarClock /></span>
+                                  <span className="due-reminder-item-copy">
+                                    <strong>{item.title}</strong>
+                                    <small>{item.type === 'financialNote' ? 'Financial note' : 'Plain note'}</small>
+                                  </span>
+                                  <span className="due-reminder-item-date">{getNoteDueLabel(item.dueDate)}</span>
+                                </button>
+                              ))}
+                            </section>
+                          )}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
               <button aria-label="Settings" onClick={onSettings}><Settings2 /></button>
               <button aria-label={searchOpen ? 'Close search' : 'Search'} aria-expanded={searchOpen} onClick={() => {
                 if (searchOpen) {
