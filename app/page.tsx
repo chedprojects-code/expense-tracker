@@ -28,6 +28,7 @@ import { LenderDebtSwiper } from '@/components/dashboard/LenderDebtSwiper'
 import { DebtDialog } from '@/components/dashboard/DebtTracker'
 import type { DashboardSearchItem } from '@/components/dashboard/types'
 import { DEFAULT_NOTE_SEARCH_FILTERS, type NoteSearchFilters } from '@/lib/notes-utils'
+import { useLocalStorage } from '@/hooks/useLocalStorage'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, CircleMinus, CirclePlus,
   CreditCard, Eye, EyeOff, Pencil, Target, Trash2,
@@ -74,7 +75,7 @@ export default function Page() {
   const hasSpendableExclusions = excludedAccounts.length > 0 || excludedLenders.length > 0 || hiddenLenders.length > 0
   const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
 
-  const [notesTab, setNotesTab] = useState<'financial' | 'plain' | 'buylist'>('financial')
+  const [notesTab, setNotesTab] = useLocalStorage<'financial' | 'plain' | 'buylist'>('pref:notesTab', 'financial')
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
   const [noteSearchFilters, setNoteSearchFilters] = useState<NoteSearchFilters>(DEFAULT_NOTE_SEARCH_FILTERS)
   const [transactionSearchRequest, setTransactionSearchRequest] = useState<{ id: string; nonce: number } | null>(null)
@@ -502,6 +503,7 @@ export default function Page() {
                 {/* ══ NOTES ══ */}
                 {active === 'Notes' && (
                   <NotesView
+                    userId={user.id}
                     notes={notes}
                     onAdd={() => openNote()}
                     onEdit={openNote}

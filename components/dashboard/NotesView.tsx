@@ -16,6 +16,7 @@ export function NotesView({
   onReorderNotes,
   onSetFinancialNoteFlags,
   plainNotes,
+  userId,
   onSavePlainNote,
   onDeletePlainNote,
   onDeletePlainNoteImage,
@@ -41,6 +42,7 @@ export function NotesView({
   onReorderNotes: (reordered: Note[]) => void
   onSetFinancialNoteFlags: (id: string, updates: { pinned?: boolean; archived?: boolean }) => void
   plainNotes: PlainNote[]
+  userId: string
   onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
   onDeletePlainNoteImage: (noteId: string, path: string) => Promise<void>
@@ -132,6 +134,8 @@ export function NotesView({
 
       {tab === 'plain' && (
         <PlainNotes
+          userId={userId}
+          allPlainNotes={plainNotes}
           plainNotes={filteredPlainNotes}
           onSavePlainNote={onSavePlainNote}
           onDeletePlainNote={onDeletePlainNote}

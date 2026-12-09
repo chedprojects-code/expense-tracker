@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, Download, Eye, FileText, GripVertical, ImagePlus, ListOrdered, Pencil, Pin, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, ChevronLeft, ChevronRight, Download, Eye, FileText, GripVertical, ImagePlus, ListOrdered, Pencil, Pin, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
 import { downloadPlainNoteImage, getPlainNoteImageUrl, type PlainNote } from '@/lib/supabase/db'
+import { clearPlainNoteImageDraft, getPlainNoteImageDraft, savePlainNoteImageDraft } from '@/lib/plain-note-image-drafts'
 import { getNoteDueLabel, getNoteDueStatus, parseNoteTags } from '@/lib/notes-utils'
 import { GlassIcon } from './ui'
 import { useDragSort } from '@/hooks/useDragSort'
 import { CopyToClipboardButton } from './CopyToClipboardButton'
+
+type PreviewPhoto = { src: string; title: string; revoke: boolean; path?: string }
 
 function renderNoteBody(body: string) {
   const lines = body.split(/\r?\n/)
@@ -33,6 +36,8 @@ function renderNoteBody(body: string) {
 }
 
 export function PlainNotes({
+  userId,
+  allPlainNotes,
   plainNotes,
   onSavePlainNote,
   onDeletePlainNote,
@@ -42,6 +47,8 @@ export function PlainNotes({
   onToggleArchived,
   emptyMessage,
 }: {
+  userId: string
+  allPlainNotes: PlainNote[]
   plainNotes: PlainNote[]
   onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
@@ -62,15 +69,83 @@ export function PlainNotes({
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
   const [imageToDelete, setImageToDelete] = useState<{ noteId: string; path: string } | null>(null)
   const [imageError, setImageError] = useState('')
+  const [imageRecoveryStatus, setImageRecoveryStatus] = useState('')
+  const [imagePreview, setImagePreview] = useState<{ photos: PreviewPhoto[]; index: number } | null>(null)
   const [saving, setSaving] = useState(false)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [viewing, setViewing] = useState<PlainNote | null>(null)
   const bodyInput = useRef<HTMLTextAreaElement>(null)
+  const previewPhotos = imagePreview?.photos
+  const plainNotesRef = useRef(allPlainNotes)
+  plainNotesRef.current = allPlainNotes
   const { onDragStart, onDragOver, onDrop, onDragEnd, dragId } = useDragSort(plainNotes, onReorder)
 
   useEffect(() => {
     let active = true
-    const paths = [...new Set(plainNotes.flatMap((note) => note.image_paths ?? []))]
+    getPlainNoteImageDraft(userId).then((draft) => {
+      if (!active || !draft) return
+      if (Date.now() - draft.savedAt > 7 * 24 * 60 * 60 * 1000) {
+        return clearPlainNoteImageDraft(userId)
+      }
+      const restoredNote = draft.editingId
+        ? plainNotesRef.current.find((note) => note.id === draft.editingId)
+        : undefined
+      if (draft.editingId && !restoredNote) {
+        setImageError('A saved photo draft could not be matched to its note.')
+        return clearPlainNoteImageDraft(userId)
+      }
+      setEditing(restoredNote ?? null)
+      setDraftTitle(draft.title)
+      setDraftBody(draft.body)
+      setDraftTags(draft.tags)
+      setDraftDueDate(draft.dueDate)
+      setDraftImagePaths(draft.imagePaths)
+      setDraftImageFiles(draft.imageFiles)
+      setImageRecoveryStatus('Your selected photos were restored from this device. Save the note to finish uploading.')
+      setShowDialog(true)
+    }).catch((error) => {
+      console.error('[restorePlainNoteImageDraft]', error)
+      if (active) setImageError('Could not restore the photos saved on this device.')
+    })
+    return () => { active = false }
+  }, [userId])
+
+  useEffect(() => {
+    if (!showDialog || saving) return
+    if (draftImageFiles.length === 0) {
+      setImageRecoveryStatus('')
+      clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
+      return
+    }
+    const timeout = setTimeout(() => {
+      savePlainNoteImageDraft({
+        userId,
+        editingId: editing?.id ?? null,
+        title: draftTitle,
+        body: draftBody,
+        tags: draftTags,
+        dueDate: draftDueDate,
+        imagePaths: draftImagePaths,
+        imageFiles: draftImageFiles,
+        savedAt: Date.now(),
+      }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
+        .catch((error) => {
+          console.error('[savePlainNoteImageDraft]', error)
+          setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
+        })
+    }, 350)
+    return () => clearTimeout(timeout)
+  }, [userId, showDialog, saving, editing, draftTitle, draftBody, draftTags, draftDueDate, draftImagePaths, draftImageFiles])
+
+  useEffect(() => {
+    if (!previewPhotos) return
+    const objectUrls = previewPhotos.filter((photo) => photo.revoke).map((photo) => photo.src)
+    return () => objectUrls.forEach((url) => URL.revokeObjectURL(url))
+  }, [previewPhotos])
+
+  useEffect(() => {
+    let active = true
+    const paths = [...new Set(allPlainNotes.flatMap((note) => note.image_paths ?? []))]
     Promise.all(paths.map(async (path) => {
       try {
         return [path, await getPlainNoteImageUrl(path)] as const
@@ -84,7 +159,7 @@ export function PlainNotes({
       if (results.some((result) => result === null)) setImageError('Some note photos could not be loaded.')
     })
     return () => { active = false }
-  }, [plainNotes])
+  }, [allPlainNotes])
 
   const openAdd = () => {
     setEditing(null)
@@ -95,6 +170,8 @@ export function PlainNotes({
     setDraftImagePaths([])
     setDraftImageFiles([])
     setImageError('')
+    setImageRecoveryStatus('')
+    clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
     setShowDialog(true)
   }
   const openEdit = (note: PlainNote) => {
@@ -106,6 +183,7 @@ export function PlainNotes({
     setDraftImagePaths(note.image_paths ?? [])
     setDraftImageFiles([])
     setImageError('')
+    setImageRecoveryStatus('')
     setShowDialog(true)
   }
   const handleSave = async () => {
@@ -114,7 +192,10 @@ export function PlainNotes({
     setImageError('')
     try {
       await onSavePlainNote(editing?.id ?? null, draftTitle, draftBody, parseNoteTags(draftTags), draftDueDate || null, draftImagePaths, draftImageFiles)
+      clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
       setShowDialog(false)
+      setDraftImageFiles([])
+      setImageRecoveryStatus('')
     } catch {
       setImageError('Your note or photos could not be saved. Please try again.')
     } finally {
@@ -126,7 +207,25 @@ export function PlainNotes({
     const selected = Array.from(files)
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
     const valid = selected.filter((file) => allowedTypes.includes(file.type) && file.size <= 5 * 1024 * 1024)
-    setDraftImageFiles((previous) => [...previous, ...valid])
+    const nextFiles = [...draftImageFiles, ...valid]
+    setDraftImageFiles(nextFiles)
+    if (valid.length > 0) {
+      savePlainNoteImageDraft({
+        userId,
+        editingId: editing?.id ?? null,
+        title: draftTitle,
+        body: draftBody,
+        tags: draftTags,
+        dueDate: draftDueDate,
+        imagePaths: draftImagePaths,
+        imageFiles: nextFiles,
+        savedAt: Date.now(),
+      }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
+        .catch((error) => {
+          console.error('[savePlainNoteImageDraft]', error)
+          setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
+        })
+    }
     setImageError(valid.length === selected.length ? '' : 'Choose JPEG, PNG, or WebP photos up to 5 MB each.')
   }
   const downloadImage = async (path: string, index: number) => {
@@ -144,6 +243,40 @@ export function PlainNotes({
       console.error('[downloadPlainNoteImage]', error)
       setImageError('Could not download this photo. Please try again.')
     }
+  }
+  const viewSelectedImage = (index: number) => {
+    const savedPhotos = draftImagePaths.flatMap((path, photoIndex) => imageUrls[path]
+      ? [{ src: imageUrls[path], title: `Attached photo ${photoIndex + 1}`, revoke: false, path }]
+      : [])
+    const selectedPhotos = draftImageFiles.map((file) => ({
+      src: URL.createObjectURL(file),
+      title: file.name,
+      revoke: true,
+    }))
+    setImagePreview({ photos: [...savedPhotos, ...selectedPhotos], index: savedPhotos.length + index })
+  }
+  const viewSavedImage = (path: string, paths: string[], includeDraftFiles: boolean) => {
+    const savedPhotos = paths.flatMap((photoPath, photoIndex) => imageUrls[photoPath]
+      ? [{ src: imageUrls[photoPath], title: `Attached photo ${photoIndex + 1}`, revoke: false, path: photoPath }]
+      : [])
+    const currentPhotoIndex = savedPhotos.findIndex((photo) => photo.path === path)
+    if (currentPhotoIndex === -1) {
+      setImageError('This photo is still loading. Please try again.')
+      return
+    }
+    const selectedPhotos = includeDraftFiles
+      ? draftImageFiles.map((file) => ({ src: URL.createObjectURL(file), title: file.name, revoke: true }))
+      : []
+    setImagePreview({ photos: [...savedPhotos, ...selectedPhotos], index: currentPhotoIndex })
+  }
+  const closeEditor = () => {
+    setShowDialog(false)
+    setDraftImageFiles([])
+    setImageRecoveryStatus('')
+    clearPlainNoteImageDraft(userId).catch((error) => {
+      console.error('[clearPlainNoteImageDraft]', error)
+      setImageError('Could not clear the local photo recovery copy.')
+    })
   }
   const confirmDeleteImage = async () => {
     if (!imageToDelete || deletingPhoto) return
@@ -166,7 +299,7 @@ export function PlainNotes({
       setDeletingPhoto(false)
     }
   }
-  const photoGallery = (noteId: string, paths: string[]) => paths.length > 0 && (
+  const photoGallery = (noteId: string, paths: string[], includeDraftFiles = false) => paths.length > 0 && (
     <div className="plain-note-photos">
       {paths.map((path, index) => (
         <figure key={path} className="plain-note-photo">
@@ -174,6 +307,7 @@ export function PlainNotes({
             ? <img src={imageUrls[path]} alt={`Attached photo ${index + 1}`} />
             : <span>Photo unavailable</span>}
           <figcaption>
+            <button type="button" aria-label={`View photo ${index + 1}`} title="View photo" onClick={() => viewSavedImage(path, paths, includeDraftFiles)}><Eye /></button>
             <button type="button" aria-label={`Download photo ${index + 1}`} title="Download photo" onClick={() => void downloadImage(path, index)}><Download /></button>
             <button type="button" aria-label={`Delete photo ${index + 1}`} title="Delete photo" onClick={() => setImageToDelete({ noteId, path })}><Trash2 /></button>
           </figcaption>
@@ -398,9 +532,9 @@ export function PlainNotes({
       {/* Edit/Add dialog */}
       <AnimatePresence>
         {showDialog && (
-          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowDialog(false)}>
+          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeEditor}>
             <motion.div className="note-dialog glass-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
-              <button className="close-button" onClick={() => setShowDialog(false)}><X /></button>
+              <button className="close-button" onClick={closeEditor}><X /></button>
               <h2>{editing ? 'Edit Note' : 'New Note'}</h2>
               <label>Title
                 <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Note title" autoFocus />
@@ -429,17 +563,21 @@ export function PlainNotes({
                   event.target.value = ''
                 }} />
               </label>
-              {photoGallery(editing?.id ?? '', draftImagePaths)}
+              {photoGallery(editing?.id ?? '', draftImagePaths, true)}
               {draftImageFiles.length > 0 && (
                 <ul className="plain-note-selected-photos">
                   {draftImageFiles.map((file, index) => (
                     <li key={`${file.name}-${index}`}>
                       <span>{file.name}</span>
-                      <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDraftImageFiles((files) => files.filter((_, fileIndex) => fileIndex !== index))}><X /></button>
+                      <div>
+                        <button type="button" aria-label={`View ${file.name}`} title="View photo" onClick={() => viewSelectedImage(index)}><Eye /></button>
+                        <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDraftImageFiles((files) => files.filter((_, fileIndex) => fileIndex !== index))}><X /></button>
+                      </div>
                     </li>
                   ))}
                 </ul>
               )}
+              {imageRecoveryStatus && <p role="status" className="plain-note-image-status">{imageRecoveryStatus}</p>}
               {imageError && <p role="alert" className="plain-note-image-error">{imageError}</p>}
               <label>Tags
                 <input value={draftTags} onChange={(e) => setDraftTags(e.target.value)} placeholder="e.g. work, follow-up" />
@@ -465,6 +603,30 @@ export function PlainNotes({
                 <button type="button" className="buy-item-cancel" onClick={() => setImageToDelete(null)}>Cancel</button>
                 <button type="button" className="primary-button" disabled={deletingPhoto} onClick={() => void confirmDeleteImage()} style={{ margin: 0 }}><Trash2 /> {deletingPhoto ? 'Deleting…' : 'Delete photo'}</button>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {imagePreview && (
+          <motion.div className="modal-backdrop plain-note-image-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setImagePreview(null)}>
+            <motion.div className="plain-note-image-viewer glass-panel" role="dialog" aria-modal="true" aria-label={imagePreview.photos[imagePreview.index].title} initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.94, opacity: 0 }} onClick={(event) => event.stopPropagation()}>
+              <button type="button" className="close-button" aria-label="Close photo" onClick={() => setImagePreview(null)}><X /></button>
+              <div className={`plain-note-image-stage${imagePreview.photos.length > 1 ? ' has-navigation' : ''}`}>
+                {imagePreview.photos.length > 1 && (
+                  <button type="button" className="plain-note-image-nav" aria-label="Previous photo" title="Previous photo" onClick={() => setImagePreview((current) => current && ({ ...current, index: (current.index - 1 + current.photos.length) % current.photos.length }))}>
+                    <ChevronLeft />
+                  </button>
+                )}
+                <img src={imagePreview.photos[imagePreview.index].src} alt={imagePreview.photos[imagePreview.index].title} />
+                {imagePreview.photos.length > 1 && (
+                  <button type="button" className="plain-note-image-nav" aria-label="Next photo" title="Next photo" onClick={() => setImagePreview((current) => current && ({ ...current, index: (current.index + 1) % current.photos.length }))}>
+                    <ChevronRight />
+                  </button>
+                )}
+              </div>
+              <p>{imagePreview.photos[imagePreview.index].title}{imagePreview.photos.length > 1 && ` · ${imagePreview.index + 1} of ${imagePreview.photos.length}`}</p>
             </motion.div>
           </motion.div>
         )}
