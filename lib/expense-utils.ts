@@ -88,9 +88,10 @@ export function createLenderDraft(lender?: Lender): LenderDraft {
       amount: lender.amount == null ? '' : String(lender.amount),
       note: lender.note ?? '',
       account_id: lender.account_id ?? '',
+      date_lent: lender.date_lent,
     }
   }
-  return { name: '', amount: '', note: '', account_id: '' }
+  return { name: '', amount: '', note: '', account_id: '', date_lent: formatLocalDate() }
 }
 
 export function createFutureExpenseDraft(item?: FutureExpense): FutureExpenseDraft {

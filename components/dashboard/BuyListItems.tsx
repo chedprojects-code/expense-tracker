@@ -81,7 +81,7 @@ export function BuyListItems({
                   : <Circle style={{ width: 18, color: 'var(--muted)' }} />}
               </button>
               <div className="buy-info">
-                <span className="buy-title">{item.title}</span>
+                <span className="buy-title">{item.quantity > 1 ? `${item.quantity} × ` : ''}{item.title}</span>
                 {item.price != null && <span className="buy-price">{fmt(item.price)}</span>}
               </div>
               <div className="buy-item-actions">

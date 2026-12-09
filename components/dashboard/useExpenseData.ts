@@ -11,6 +11,7 @@ import {
   getDebts, upsertDebt, deleteDebt as deleteDebtDb,
   getFutureExpenses, upsertFutureExpense, deleteFutureExpense, settleFutureExpense,
   getPlainNotes, upsertPlainNote, deletePlainNote, updatePlainNoteFlags,
+  uploadPlainNoteImage, deletePlainNoteImage as deletePlainNoteImageDb, updatePlainNoteImagePaths,
   getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, unpurchaseBuyListItem,
   getRecurringTransactions, upsertRecurringTransaction, deleteRecurringTransaction, recordRecurringTransaction,
   getMonthlyBudgets, upsertMonthlyBudget, deleteMonthlyBudget,
@@ -598,7 +599,7 @@ export function useExpenseData() {
   }, [])
 
   const saveLender = useCallback(async () => {
-    if (!user || !isFormValid(lenderDraft, ['name', 'amount', 'account_id'])) return
+    if (!user || !isFormValid(lenderDraft, ['name', 'amount', 'account_id', 'date_lent'])) return
     const amount = Number(lenderDraft.amount)
     if (!Number.isFinite(amount) || amount <= 0) {
       setActionError('Enter an amount owed greater than zero.')
@@ -612,6 +613,7 @@ export function useExpenseData() {
         amount,
         note: lenderDraft.note,
         account_id: lenderDraft.account_id,
+        date_lent: lenderDraft.date_lent,
       })
       setLenders((prev) =>
         editingLender ? prev.map((x) => x.id === saved.id ? saved : x) : [saved, ...prev]
@@ -815,14 +817,18 @@ export function useExpenseData() {
   }, [refreshAccounts, setPreferredAccountId, announceSuccess])
 
   // ── Buy List CRUD ───────────────────────────────────────────────────────────
-  const addBuyListItem = useCallback(async (title: string, category: 'need' | 'want', price: number | null) => {
+  const addBuyListItem = useCallback(async (title: string, category: 'need' | 'want', price: number | null, quantity: number) => {
     if (!user || !title.trim()) return
     if (price !== null && (!Number.isFinite(price) || price <= 0)) {
       setActionError('Enter a valid price greater than zero.')
       return
     }
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setActionError('Enter a whole number of items greater than zero.')
+      return
+    }
     try {
-      const saved = await insertBuyListItem({ user_id: user.id, title, category, price, bought: false, bought_at: null, sort_order: buyListItems.length })
+      const saved = await insertBuyListItem({ user_id: user.id, title, category, price, quantity, bought: false, bought_at: null, sort_order: buyListItems.length })
       setBuyListItems((prev) => [...prev, saved])
       announceSuccess('Item added to your list.')
     } catch (err) {
@@ -870,10 +876,14 @@ export function useExpenseData() {
     }
   }, [purchaseItem, refreshAccounts, setPreferredAccountId, announceSuccess])
 
-  const editBuyListItem = useCallback(async (id: string, title: string, price: number | null, category: 'need' | 'want') => {
+  const editBuyListItem = useCallback(async (id: string, title: string, price: number | null, category: 'need' | 'want', quantity: number) => {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setActionError('Enter a whole number of items greater than zero.')
+      return
+    }
     try {
-      await updateBuyListItem(id, { title, price, category })
-      setBuyListItems((prev) => prev.map((x) => x.id === id ? { ...x, title, price, category } : x))
+      await updateBuyListItem(id, { title, price, category, quantity })
+      setBuyListItems((prev) => prev.map((x) => x.id === id ? { ...x, title, price, category, quantity } : x))
       announceSuccess('Item updated.')
     } catch (err) {
       console.error('[editBuyListItem]', err)
@@ -998,31 +1008,71 @@ export function useExpenseData() {
   }, [announceSuccess])
 
   // ── Plain Notes CRUD ──────────────────────────────────────────────────────────────
-  const savePlainNote = useCallback(async (id: string | null, title: string, body: string, tags: string[], dueDate: string | null) => {
+  const savePlainNote = useCallback(async (
+    id: string | null,
+    title: string,
+    body: string,
+    tags: string[],
+    dueDate: string | null,
+    imagePaths: string[],
+    imageFiles: File[],
+  ) => {
     if (!user) return
+    const noteId = id ?? generateId()
+    const existing = id ? plainNotes.find((note) => note.id === id) : undefined
+    const noteData = {
+      id: noteId,
+      user_id: user.id,
+      title,
+      body,
+      updated_at: new Date().toISOString(),
+      sort_order: existing?.sort_order ?? plainNotes.length,
+      due_date: dueDate,
+      tags,
+      pinned: existing?.pinned ?? false,
+      archived: existing?.archived ?? false,
+      image_paths: imagePaths,
+    }
     try {
-      const existing = id ? plainNotes.find((note) => note.id === id) : undefined
-      const saved = await upsertPlainNote({
-        id: id ?? generateId(),
-        user_id: user.id,
-        title,
-        body,
-        updated_at: new Date().toISOString(),
-        sort_order: id ? plainNotes.find((note) => note.id === id)?.sort_order ?? plainNotes.length : plainNotes.length,
-        due_date: dueDate,
-        tags,
-        pinned: existing?.pinned ?? false,
-        archived: existing?.archived ?? false,
-      })
-      setPlainNotes((prev) =>
-        id ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
-      )
-      announceSuccess(id ? 'Note updated.' : 'Note saved.')
+      const uploadedPaths: string[] = []
+      try {
+        for (const file of imageFiles) uploadedPaths.push(await uploadPlainNoteImage(user.id, noteId, file))
+        const saved = await upsertPlainNote({ ...noteData, image_paths: [...imagePaths, ...uploadedPaths] })
+        setPlainNotes((prev) =>
+          id ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
+        )
+        announceSuccess(id ? 'Note updated.' : 'Note saved.')
+      } catch (uploadError) {
+        if (uploadedPaths.length) {
+          try {
+            for (const path of uploadedPaths) await deletePlainNoteImageDb(path)
+          } catch (cleanupError) {
+            console.error('[savePlainNote.cleanupImages]', cleanupError)
+          }
+        }
+        throw uploadError
+      }
     } catch (err) {
       console.error('[savePlainNote]', err)
       setActionError('Could not save this note. Please try again.')
+      throw err
     }
   }, [user, plainNotes, announceSuccess])
+
+  const removePlainNoteImage = useCallback(async (noteId: string, path: string) => {
+    try {
+      const note = plainNotes.find((item) => item.id === noteId)
+      if (!note) throw new Error('The note for this image could not be found.')
+      await deletePlainNoteImageDb(path)
+      const saved = await updatePlainNoteImagePaths(noteId, note.image_paths.filter((imagePath) => imagePath !== path))
+      setPlainNotes((prev) => prev.map((item) => item.id === saved.id ? saved : item))
+      announceSuccess('Photo deleted.')
+    } catch (err) {
+      console.error('[removePlainNoteImage]', err)
+      setActionError('Could not delete this photo. Please try again.')
+      throw err
+    }
+  }, [plainNotes, announceSuccess])
 
   const setPlainNoteFlags = useCallback(async (id: string, updates: { pinned?: boolean; archived?: boolean }) => {
     try {
@@ -1191,7 +1241,7 @@ export function useExpenseData() {
     openFutureExpense, closeFutureExpense, saveFutureExpense, removeFutureExpense,
     futureExpenseToPay, setFutureExpenseToPay, settleFutureExpenseAction,
     // plain notes
-    plainNotes, savePlainNote, removePlainNote, reorderPlainNotes, setPlainNoteFlags,
+    plainNotes, savePlainNote, removePlainNote, removePlainNoteImage, reorderPlainNotes, setPlainNoteFlags,
     // buy list
     buyListItems, addBuyListItem, toggleBuyListItem, editBuyListItem, removeBuyListItem, reorderBuyListItems,
     purchaseItem, setPurchaseItem, saveBuyListPurchase,

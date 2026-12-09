@@ -67,6 +67,7 @@ export type PlainNote = {
   tags: string[]
   pinned: boolean
   archived: boolean
+  image_paths: string[]
 }
 
 export type SavingsGoal = {
@@ -359,6 +360,47 @@ export async function upsertPlainNote(note: Omit<PlainNote, 'created_at'>): Prom
   return data
 }
 
+export async function uploadPlainNoteImage(userId: string, noteId: string, file: File): Promise<string> {
+  const supabase = createClient()
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]
+  const path = `${userId}/${noteId}/${crypto.randomUUID()}.${extension}`
+  const { error } = await supabase.storage.from('plain-note-images').upload(path, file, {
+    contentType: file.type,
+    upsert: false,
+  })
+  throwOnSupabaseError(error)
+  return path
+}
+
+export async function getPlainNoteImageUrl(path: string): Promise<string> {
+  const supabase = createClient()
+  const { data, error } = await supabase.storage.from('plain-note-images').createSignedUrl(path, 3600)
+  throwOnSupabaseError(error)
+  if (!data) throw new Error('Could not create a temporary link for this photo.')
+  return data.signedUrl
+}
+
+export async function downloadPlainNoteImage(path: string): Promise<Blob> {
+  const supabase = createClient()
+  const { data, error } = await supabase.storage.from('plain-note-images').download(path)
+  throwOnSupabaseError(error)
+  if (!data) throw new Error('Could not download this photo.')
+  return data
+}
+
+export async function deletePlainNoteImage(path: string): Promise<void> {
+  const supabase = createClient()
+  const { error } = await supabase.storage.from('plain-note-images').remove([path])
+  throwOnSupabaseError(error)
+}
+
+export async function updatePlainNoteImagePaths(id: string, image_paths: string[]): Promise<PlainNote> {
+  const supabase = createClient()
+  const { data, error } = await supabase.from('plain_notes').update({ image_paths }).eq('id', id).select().single()
+  throwOnSupabaseError(error)
+  return data
+}
+
 export async function updatePlainNoteFlags(id: string, updates: { pinned?: boolean; archived?: boolean }): Promise<PlainNote> {
   const supabase = createClient()
   const { data, error } = await supabase.from('plain_notes').update(updates).eq('id', id).select().single()
@@ -368,8 +410,14 @@ export async function updatePlainNoteFlags(id: string, updates: { pinned?: boole
 
 export async function deletePlainNote(id: string) {
   const supabase = createClient()
+  const { data: note, error: readError } = await supabase.from('plain_notes').select('image_paths').eq('id', id).maybeSingle()
+  throwOnSupabaseError(readError)
   const { error } = await supabase.from('plain_notes').delete().eq('id', id)
   throwOnSupabaseError(error)
+  if (note?.image_paths?.length) {
+    const { error: storageError } = await supabase.storage.from('plain-note-images').remove(note.image_paths)
+    throwOnSupabaseError(storageError)
+  }
 }
 
 export async function deleteNote(id: string) {
@@ -419,6 +467,7 @@ export type Lender = {
   amount: number
   note: string
   account_id: string | null
+  date_lent: string
   created_at: string
 }
 
@@ -448,6 +497,7 @@ export async function upsertLender(lender: Omit<Lender, 'created_at'>): Promise<
     p_amount: lender.amount,
     p_note: lender.note,
     p_account_id: lender.account_id,
+    p_date_lent: lender.date_lent,
   })
   throwOnSupabaseError(error)
   return data
@@ -538,6 +588,7 @@ export type BuyListItem = {
   user_id: string
   title: string
   price: number | null
+  quantity: number
   category: 'need' | 'want'
   bought: boolean
   bought_at: string | null
@@ -567,7 +618,7 @@ export async function insertBuyListItem(item: Omit<BuyListItem, 'id' | 'created_
   return data
 }
 
-export async function updateBuyListItem(id: string, updates: Partial<Pick<BuyListItem, 'bought' | 'title' | 'category' | 'price'>>) {
+export async function updateBuyListItem(id: string, updates: Partial<Pick<BuyListItem, 'bought' | 'title' | 'category' | 'price' | 'quantity'>>) {
   const supabase = createClient()
   const { error } = await supabase.from('buy_list_items').update(updates).eq('id', id)
   throwOnSupabaseError(error)

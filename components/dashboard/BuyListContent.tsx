@@ -11,9 +11,9 @@ import { WantsTab } from './WantsTab'
 
 export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTab, onBuyTabChange, onReorder }: {
   items: BuyListItem[]
-  onAdd: (title: string, category: 'need' | 'want', price: number | null) => Promise<void>
+  onAdd: (title: string, category: 'need' | 'want', price: number | null, quantity: number) => Promise<void>
   onToggle: (id: string, bought: boolean) => Promise<void>
-  onEdit: (id: string, title: string, price: number | null, category: 'need' | 'want') => Promise<void>
+  onEdit: (id: string, title: string, price: number | null, category: 'need' | 'want', quantity: number) => Promise<void>
   onDelete: (id: string) => Promise<void>
   buyTab: 'need' | 'want'
   onBuyTabChange: (tab: 'need' | 'want') => void
@@ -21,15 +21,18 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
 }) {
   const [title, setTitle] = useState('')
   const [price, setPrice] = useState('')
+  const [quantity, setQuantity] = useState('1')
   const [addingCategory, setAddingCategory] = useState<'need' | 'want' | null>(null)
   const [editingItem, setEditingItem] = useState<BuyListItem | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editPrice, setEditPrice] = useState('')
+  const [editQuantity, setEditQuantity] = useState('1')
   const [editCategory, setEditCategory] = useState<'need' | 'want'>('need')
 
   const openAdd = (category: 'need' | 'want') => {
     setTitle('')
     setPrice('')
+    setQuantity('1')
     setAddingCategory(category)
     onBuyTabChange(category)
   }
@@ -37,9 +40,10 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
   const handleAdd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!addingCategory || !title.trim()) return
-    await onAdd(title.trim(), addingCategory, price ? Number(price) : null)
+    await onAdd(title.trim(), addingCategory, price ? Number(price) : null, Number(quantity))
     setTitle('')
     setPrice('')
+    setQuantity('1')
     setAddingCategory(null)
   }
 
@@ -47,12 +51,13 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
     setEditingItem(item)
     setEditTitle(item.title)
     setEditPrice(item.price != null ? String(item.price) : '')
+    setEditQuantity(String(item.quantity))
     setEditCategory(item.category)
   }
 
   const handleSaveEdit = async () => {
-    if (!editingItem || !editTitle.trim()) return
-    await onEdit(editingItem.id, editTitle.trim(), editPrice ? parseFloat(editPrice) : null, editCategory)
+    if (!editingItem || !editTitle.trim() || !Number.isInteger(Number(editQuantity)) || Number(editQuantity) < 1) return
+    await onEdit(editingItem.id, editTitle.trim(), editPrice ? parseFloat(editPrice) : null, editCategory, Number(editQuantity))
     setEditingItem(null)
   }
   const handleReorder = (reorderedCategoryItems: BuyListItem[]) => {
@@ -90,6 +95,9 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
                 <label>Item name
                   <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={addingCategory === 'need' ? 'What do you need?' : 'What do you want?'} autoFocus />
                 </label>
+                <label>Number of items
+                  <input required type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                </label>
                 <label>Price (optional)
                   <AmountInput min={0.01} step={0.01} value={price} onValueChange={setPrice} placeholder="0" />
                 </label>
@@ -114,13 +122,16 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
               <label style={{ marginTop: 12 }}>Price (optional)
                 <AmountInput value={editPrice} onValueChange={setEditPrice} placeholder="0" />
               </label>
+              <label style={{ marginTop: 12 }}>Number of items
+                <input required type="number" min="1" step="1" value={editQuantity} onChange={(e) => setEditQuantity(e.target.value)} />
+              </label>
               <label style={{ marginTop: 12 }}>Category
                 <select value={editCategory} onChange={(e) => setEditCategory(e.target.value as 'need' | 'want')}>
                   <option value="need">Need</option>
                   <option value="want">Want</option>
                 </select>
               </label>
-              <button className="primary-button" onClick={handleSaveEdit} disabled={!editTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6 , padding: '.3rem'}}>
+              <button className="primary-button" onClick={handleSaveEdit} disabled={!editTitle.trim() || !Number.isInteger(Number(editQuantity)) || Number(editQuantity) < 1} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6 , padding: '.3rem'}}>
                 <Save style={{ width: 14 }} /> Save Changes
               </button>
             </motion.div>

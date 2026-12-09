@@ -123,6 +123,8 @@ create table if not exists lenders (
 
 alter table lenders
   add column if not exists account_id uuid references accounts(id) on delete set null;
+alter table lenders
+  add column if not exists date_lent date not null default current_date;
 
 alter table lenders enable row level security;
 drop policy if exists "Users can manage their own lenders" on lenders;
@@ -259,7 +261,9 @@ alter table plain_notes add column if not exists due_date date;
 alter table plain_notes add column if not exists tags text[] not null default '{}';
 alter table plain_notes add column if not exists pinned boolean not null default false;
 alter table plain_notes add column if not exists archived boolean not null default false;
+alter table plain_notes add column if not exists image_paths text[] not null default '{}';
 alter table buy_list_items add column if not exists price numeric;
+alter table buy_list_items add column if not exists quantity integer not null default 1;
 alter table buy_list_items add column if not exists sort_order integer not null default 0;
 alter table buy_list_items add column if not exists bought_at timestamptz;
 
@@ -625,12 +629,14 @@ begin
 end;
 $$;
 
+drop function if exists public.save_lender(uuid, text, numeric, text, uuid);
 create or replace function public.save_lender(
   p_id uuid,
   p_name text,
   p_amount numeric,
   p_note text,
-  p_account_id uuid
+  p_account_id uuid,
+  p_date_lent date
 )
 returns public.lenders
 language plpgsql
@@ -648,8 +654,8 @@ begin
   if p_id is null or nullif(btrim(coalesce(p_name, '')), '') is null
      or p_amount is null or p_amount <= 0
      or p_amount::text in ('NaN', 'Infinity', '-Infinity')
-     or p_account_id is null then
-    raise exception 'Enter a lender name, a positive amount, and an account';
+     or p_account_id is null or p_date_lent is null then
+    raise exception 'Enter a lender name, a positive amount, an account, and a date';
   end if;
 
   select * into v_old
@@ -687,12 +693,13 @@ begin
       set name = btrim(p_name),
           amount = p_amount,
           note = coalesce(p_note, ''),
-          account_id = p_account_id
+          account_id = p_account_id,
+          date_lent = p_date_lent
       where id = p_id and user_id = auth.uid()
       returning * into v_saved;
   else
-    insert into public.lenders (id, user_id, name, amount, note, account_id)
-      values (p_id, auth.uid(), btrim(p_name), p_amount, coalesce(p_note, ''), p_account_id)
+    insert into public.lenders (id, user_id, name, amount, note, account_id, date_lent)
+      values (p_id, auth.uid(), btrim(p_name), p_amount, coalesce(p_note, ''), p_account_id, p_date_lent)
       returning * into v_saved;
   end if;
 
@@ -749,7 +756,7 @@ revoke all on function public.purchase_buy_list_item(uuid, numeric, uuid) from p
 revoke all on function public.settle_future_expense(uuid, uuid, numeric) from public;
 revoke all on function public.record_recurring_transaction(uuid) from public;
 revoke all on function public.apply_daily_account_interest(uuid[]) from public;
-revoke all on function public.save_lender(uuid, text, numeric, text, uuid) from public;
+revoke all on function public.save_lender(uuid, text, numeric, text, uuid, date) from public;
 revoke all on function public.record_lender_repayment(uuid, uuid) from public;
 grant execute on function public.save_account_transaction(uuid, text, numeric, text, text, date, uuid, uuid, uuid, uuid) to authenticated;
 grant execute on function public.delete_account_transaction(uuid) to authenticated;
@@ -757,7 +764,7 @@ grant execute on function public.purchase_buy_list_item(uuid, numeric, uuid) to 
 grant execute on function public.settle_future_expense(uuid, uuid, numeric) to authenticated;
 grant execute on function public.record_recurring_transaction(uuid) to authenticated;
 grant execute on function public.apply_daily_account_interest(uuid[]) to authenticated;
-grant execute on function public.save_lender(uuid, text, numeric, text, uuid) to authenticated;
+grant execute on function public.save_lender(uuid, text, numeric, text, uuid, date) to authenticated;
 grant execute on function public.record_lender_repayment(uuid, uuid) to authenticated;
 
 do $$ begin
@@ -810,11 +817,42 @@ with check (
     'moniepoint.jpg',
     'opay.png',
     'palmpay.png',
-    'piggy.png',
+    'pig.png',
     'pocket.png',
     'smartcash.png'
   )
 );
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'plain-note-images',
+  'plain-note-images',
+  false,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users can view their plain note images" on storage.objects;
+create policy "Users can view their plain note images"
+on storage.objects for select
+to authenticated
+using (bucket_id = 'plain-note-images' and name like auth.uid()::text || '/%');
+
+drop policy if exists "Users can upload their plain note images" on storage.objects;
+create policy "Users can upload their plain note images"
+on storage.objects for insert
+to authenticated
+with check (bucket_id = 'plain-note-images' and name like auth.uid()::text || '/%');
+
+drop policy if exists "Users can delete their plain note images" on storage.objects;
+create policy "Users can delete their plain note images"
+on storage.objects for delete
+to authenticated
+using (bucket_id = 'plain-note-images' and name like auth.uid()::text || '/%');
 
 -- Debts (money I owe to others)
 create table if not exists debts (

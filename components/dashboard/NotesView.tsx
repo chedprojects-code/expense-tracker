@@ -18,6 +18,7 @@ export function NotesView({
   plainNotes,
   onSavePlainNote,
   onDeletePlainNote,
+  onDeletePlainNoteImage,
   onReorderPlainNotes,
   onSetPlainNoteFlags,
   buyListItems,
@@ -40,14 +41,15 @@ export function NotesView({
   onReorderNotes: (reordered: Note[]) => void
   onSetFinancialNoteFlags: (id: string, updates: { pinned?: boolean; archived?: boolean }) => void
   plainNotes: PlainNote[]
-  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null) => Promise<void>
+  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
+  onDeletePlainNoteImage: (noteId: string, path: string) => Promise<void>
   onReorderPlainNotes: (reordered: PlainNote[]) => void
   onSetPlainNoteFlags: (id: string, updates: { pinned?: boolean; archived?: boolean }) => void
   buyListItems: BuyListItem[]
-  onAddBuyItem: (title: string, category: 'need' | 'want', price: number | null) => Promise<void>
+  onAddBuyItem: (title: string, category: 'need' | 'want', price: number | null, quantity: number) => Promise<void>
   onToggleBuyItem: (id: string, bought: boolean) => Promise<void>
-  onEditBuyItem: (id: string, title: string, price: number | null, category: 'need' | 'want') => Promise<void>
+  onEditBuyItem: (id: string, title: string, price: number | null, category: 'need' | 'want', quantity: number) => Promise<void>
   onDeleteBuyItem: (id: string) => Promise<void>
   onReorderBuyItems: (reordered: BuyListItem[]) => void
   tab: 'financial' | 'plain' | 'buylist'
@@ -133,6 +135,7 @@ export function NotesView({
           plainNotes={filteredPlainNotes}
           onSavePlainNote={onSavePlainNote}
           onDeletePlainNote={onDeletePlainNote}
+          onDeletePlainNoteImage={onDeletePlainNoteImage}
           onReorder={(reordered) => onReorderPlainNotes(mergeVisibleOrder(reordered, plainNotes))}
           onTogglePinned={(id, pinned) => onSetPlainNoteFlags(id, { pinned })}
           onToggleArchived={(id, archived) => onSetPlainNoteFlags(id, { archived })}

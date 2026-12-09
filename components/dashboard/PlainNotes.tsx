@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, Eye, FileText, GripVertical, ListOrdered, Pencil, Pin, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
-import { type PlainNote } from '@/lib/supabase/db'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, Download, Eye, FileText, GripVertical, ImagePlus, ListOrdered, Pencil, Pin, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
+import { downloadPlainNoteImage, getPlainNoteImageUrl, type PlainNote } from '@/lib/supabase/db'
 import { getNoteDueLabel, getNoteDueStatus, parseNoteTags } from '@/lib/notes-utils'
 import { GlassIcon } from './ui'
 import { useDragSort } from '@/hooks/useDragSort'
@@ -36,14 +36,16 @@ export function PlainNotes({
   plainNotes,
   onSavePlainNote,
   onDeletePlainNote,
+  onDeletePlainNoteImage,
   onReorder,
   onTogglePinned,
   onToggleArchived,
   emptyMessage,
 }: {
   plainNotes: PlainNote[]
-  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null) => Promise<void>
+  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
+  onDeletePlainNoteImage: (noteId: string, path: string) => Promise<void>
   onReorder: (reordered: PlainNote[]) => void
   onTogglePinned: (id: string, pinned: boolean) => void
   onToggleArchived: (id: string, archived: boolean) => void
@@ -55,24 +57,130 @@ export function PlainNotes({
   const [draftBody, setDraftBody] = useState('')
   const [draftTags, setDraftTags] = useState('')
   const [draftDueDate, setDraftDueDate] = useState('')
+  const [draftImagePaths, setDraftImagePaths] = useState<string[]>([])
+  const [draftImageFiles, setDraftImageFiles] = useState<File[]>([])
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
+  const [imageToDelete, setImageToDelete] = useState<{ noteId: string; path: string } | null>(null)
+  const [imageError, setImageError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [viewing, setViewing] = useState<PlainNote | null>(null)
   const bodyInput = useRef<HTMLTextAreaElement>(null)
   const { onDragStart, onDragOver, onDrop, onDragEnd, dragId } = useDragSort(plainNotes, onReorder)
 
-  const openAdd = () => { setEditing(null); setDraftTitle(''); setDraftBody(''); setDraftTags(''); setDraftDueDate(''); setShowDialog(true) }
+  useEffect(() => {
+    let active = true
+    const paths = [...new Set(plainNotes.flatMap((note) => note.image_paths ?? []))]
+    Promise.all(paths.map(async (path) => {
+      try {
+        return [path, await getPlainNoteImageUrl(path)] as const
+      } catch (error) {
+        console.error('[getPlainNoteImageUrl]', error)
+        return null
+      }
+    })).then((results) => {
+      if (!active) return
+      setImageUrls(Object.fromEntries(results.filter((result): result is readonly [string, string] => result !== null)))
+      if (results.some((result) => result === null)) setImageError('Some note photos could not be loaded.')
+    })
+    return () => { active = false }
+  }, [plainNotes])
+
+  const openAdd = () => {
+    setEditing(null)
+    setDraftTitle('')
+    setDraftBody('')
+    setDraftTags('')
+    setDraftDueDate('')
+    setDraftImagePaths([])
+    setDraftImageFiles([])
+    setImageError('')
+    setShowDialog(true)
+  }
   const openEdit = (note: PlainNote) => {
     setEditing(note)
     setDraftTitle(note.title)
     setDraftBody(note.body)
     setDraftTags((note.tags ?? []).join(', '))
     setDraftDueDate(note.due_date ?? '')
+    setDraftImagePaths(note.image_paths ?? [])
+    setDraftImageFiles([])
+    setImageError('')
     setShowDialog(true)
   }
   const handleSave = async () => {
-    if (!draftTitle.trim()) return
-    await onSavePlainNote(editing?.id ?? null, draftTitle, draftBody, parseNoteTags(draftTags), draftDueDate || null)
-    setShowDialog(false)
+    if (!draftTitle.trim() || saving) return
+    setSaving(true)
+    setImageError('')
+    try {
+      await onSavePlainNote(editing?.id ?? null, draftTitle, draftBody, parseNoteTags(draftTags), draftDueDate || null, draftImagePaths, draftImageFiles)
+      setShowDialog(false)
+    } catch {
+      setImageError('Your note or photos could not be saved. Please try again.')
+    } finally {
+      setSaving(false)
+    }
   }
+  const selectImages = (files: FileList | null) => {
+    if (!files) return
+    const selected = Array.from(files)
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
+    const valid = selected.filter((file) => allowedTypes.includes(file.type) && file.size <= 5 * 1024 * 1024)
+    setDraftImageFiles((previous) => [...previous, ...valid])
+    setImageError(valid.length === selected.length ? '' : 'Choose JPEG, PNG, or WebP photos up to 5 MB each.')
+  }
+  const downloadImage = async (path: string, index: number) => {
+    try {
+      const blob = await downloadPlainNoteImage(path)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `note-photo-${index + 1}.${path.split('.').pop() ?? 'jpg'}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) {
+      console.error('[downloadPlainNoteImage]', error)
+      setImageError('Could not download this photo. Please try again.')
+    }
+  }
+  const confirmDeleteImage = async () => {
+    if (!imageToDelete || deletingPhoto) return
+    setDeletingPhoto(true)
+    try {
+      await onDeletePlainNoteImage(imageToDelete.noteId, imageToDelete.path)
+      setDraftImagePaths((paths) => paths.filter((path) => path !== imageToDelete.path))
+      setViewing((note) => note?.id === imageToDelete.noteId
+        ? { ...note, image_paths: note.image_paths.filter((path) => path !== imageToDelete.path) }
+        : note)
+      setImageUrls((urls) => {
+        const { [imageToDelete.path]: _deletedUrl, ...remaining } = urls
+        return remaining
+      })
+      setImageToDelete(null)
+      setImageError('')
+    } catch {
+      setImageError('Could not delete this photo. Please try again.')
+    } finally {
+      setDeletingPhoto(false)
+    }
+  }
+  const photoGallery = (noteId: string, paths: string[]) => paths.length > 0 && (
+    <div className="plain-note-photos">
+      {paths.map((path, index) => (
+        <figure key={path} className="plain-note-photo">
+          {imageUrls[path]
+            ? <img src={imageUrls[path]} alt={`Attached photo ${index + 1}`} />
+            : <span>Photo unavailable</span>}
+          <figcaption>
+            <button type="button" aria-label={`Download photo ${index + 1}`} title="Download photo" onClick={() => void downloadImage(path, index)}><Download /></button>
+            <button type="button" aria-label={`Delete photo ${index + 1}`} title="Delete photo" onClick={() => setImageToDelete({ noteId, path })}><Trash2 /></button>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
   const formatNumberedList = () => {
     const textarea = bodyInput.current
     const selectionStart = textarea?.selectionStart ?? draftBody.length
@@ -263,6 +371,8 @@ export function PlainNotes({
               ) : (
                 <p style={{ color: 'var(--muted)', fontSize: 12, fontStyle: 'italic' }}>No content.</p>
               )}
+              {photoGallery(viewing.id, viewing.image_paths ?? [])}
+              {imageError && <p role="alert" className="plain-note-image-error">{imageError}</p>}
               {viewing.tags?.length > 0 && <div className="note-custom-tags">{viewing.tags.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}</div>}
               {viewing.due_date && <p className={`note-due ${getNoteDueStatus(viewing.due_date)}`} style={{ marginTop: 14 }}><Calendar /> {getNoteDueLabel(viewing.due_date)}</p>}
               <div className="note-dialog-footer">
@@ -312,15 +422,49 @@ export function PlainNotes({
                   style={{ width: '100%', border: '1px solid var(--line)', borderRadius: 12, padding: 11, background: 'var(--surface)', color: 'var(--ink)', outline: 0, font: 'inherit', fontSize: 12, resize: 'vertical' }}
                 />
               </label>
+              <label>Photos <ImagePlus style={{ width: 14, verticalAlign: 'middle' }} />
+                <span className="plain-note-photo-help">JPEG, PNG or WebP, up to 5 MB each</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
+                  selectImages(event.target.files)
+                  event.target.value = ''
+                }} />
+              </label>
+              {photoGallery(editing?.id ?? '', draftImagePaths)}
+              {draftImageFiles.length > 0 && (
+                <ul className="plain-note-selected-photos">
+                  {draftImageFiles.map((file, index) => (
+                    <li key={`${file.name}-${index}`}>
+                      <span>{file.name}</span>
+                      <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setDraftImageFiles((files) => files.filter((_, fileIndex) => fileIndex !== index))}><X /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {imageError && <p role="alert" className="plain-note-image-error">{imageError}</p>}
               <label>Tags
                 <input value={draftTags} onChange={(e) => setDraftTags(e.target.value)} placeholder="e.g. work, follow-up" />
               </label>
               <label>Due date (optional)
                 <input type="date" value={draftDueDate} onChange={(e) => setDraftDueDate(e.target.value)} />
               </label>
-              <button className="primary-button" onClick={handleSave} disabled={!draftTitle.trim()} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
-                <Save style={{ width: 14 }} />{editing ? 'Update Note' : 'Save Note'}
+              <button className="primary-button" onClick={handleSave} disabled={!draftTitle.trim() || saving} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
+                <Save style={{ width: 14 }} />{saving ? 'Saving…' : editing ? 'Update Note' : 'Save Note'}
               </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {imageToDelete && (
+          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setImageToDelete(null)}>
+            <motion.div className="note-dialog glass-panel" role="alertdialog" aria-modal="true" aria-labelledby="delete-photo-title" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(event) => event.stopPropagation()}>
+              <h2 id="delete-photo-title">Delete this photo?</h2>
+              <p>Are you sure you want to delete this photo? This cannot be undone.</p>
+              <div className="buy-item-form-actions">
+                <button type="button" className="buy-item-cancel" onClick={() => setImageToDelete(null)}>Cancel</button>
+                <button type="button" className="primary-button" disabled={deletingPhoto} onClick={() => void confirmDeleteImage()} style={{ margin: 0 }}><Trash2 /> {deletingPhoto ? 'Deleting…' : 'Delete photo'}</button>
+              </div>
             </motion.div>
           </motion.div>
         )}

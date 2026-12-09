@@ -108,7 +108,7 @@ export function LenderDebtSwiper(props: Props) {
                           <div className="lender-avatar">{lender.name[0].toUpperCase()}</div>
                           <div className="lender-info">
                             <p>{lender.name}</p>
-                            <small>{lender.note ? `${lender.note} · ` : ''}Lent from {props.accounts.find((a) => a.id === lender.account_id)?.name ?? 'unlinked'}</small>
+                            <small>Lent {parseLocalDate(lender.date_lent).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}{lender.note ? ` · ${lender.note}` : ''} · from {props.accounts.find((a) => a.id === lender.account_id)?.name ?? 'unlinked'}</small>
                           </div>
                           <strong className="lender-amount" style={{ color: props.isLenderExcluded(lender.id) ? '#d94f55' : undefined }}>
                             {props.hideLenderAmounts ? '••••' : fmt(lender.amount)}

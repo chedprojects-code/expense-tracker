@@ -61,7 +61,7 @@ export default function Page() {
     futureExpenses, totalFutureExpenses,
     showFutureExpenseDialog, futureExpenseDraft, setFutureExpenseDraft, editingFutureExpense,
     openFutureExpense, closeFutureExpense, saveFutureExpense, removeFutureExpense,
-    plainNotes, savePlainNote, removePlainNote, reorderPlainNotes, setPlainNoteFlags,
+    plainNotes, savePlainNote, removePlainNote, removePlainNoteImage, reorderPlainNotes, setPlainNoteFlags,
     buyListItems, addBuyListItem, toggleBuyListItem, editBuyListItem, removeBuyListItem, reorderBuyListItems,
     purchaseItem, setPurchaseItem, saveBuyListPurchase,
     futureExpenseToPay, setFutureExpenseToPay, settleFutureExpenseAction,
@@ -493,7 +493,7 @@ export default function Page() {
                 {active === 'BuyList' && (
                   <BuyListView
                     items={buyListItems}
-                    onAdd={(title, category) => addBuyListItem(title, category, null)}
+                    onAdd={(title, category) => addBuyListItem(title, category, null, 1)}
                     onToggle={toggleBuyListItem}
                     onDelete={removeBuyListItem}
                   />
@@ -511,6 +511,7 @@ export default function Page() {
                     plainNotes={plainNotes}
                     onSavePlainNote={savePlainNote}
                     onDeletePlainNote={removePlainNote}
+                    onDeletePlainNoteImage={removePlainNoteImage}
                     onReorderPlainNotes={reorderPlainNotes}
                     onSetPlainNoteFlags={setPlainNoteFlags}
                     buyListItems={buyListItems}

@@ -484,6 +484,7 @@ export function LenderDialog({ open, draft, setDraft, onSave, onClose, isEditing
         <h2>{isEditing ? 'Update lender' : 'Who owes you?'}</h2>
         <label>Name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. John Doe" /></label>
         <label>Amount Owed (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
+        <label>Date lent<input required type="date" value={draft.date_lent} onChange={(e) => setDraft({ ...draft, date_lent: e.target.value })} /></label>
         <label>Lent from account
           <select required value={draft.account_id} onChange={(e) => setDraft({ ...draft, account_id: e.target.value })}>
             <option value="">Choose account</option>
