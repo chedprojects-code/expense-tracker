@@ -33,7 +33,7 @@ export function NoteDialog({ open, draft, setDraft, onSave, onClose, isEditing }
       >
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT NOTE' : 'NEW NOTE'}</p>
-        <h2>{isEditing ? 'Update your note' : 'What do you need to remember?'}</h2>
+        {/* <h2>{isEditing ? 'Update your note' : 'What do you need to remember?'}</h2> */}
         <label>Title<input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Flight tickets" /></label>
         <label>Min Amount (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="85000" /></label>
         <label style={{ color: 'var(--muted)', fontSize: 11 }}>Max Amount — optional, if unsure of exact price
@@ -114,7 +114,7 @@ export function AccountDialog({ open, draft, setDraft, onSave, onClose, isEditin
       >
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'}</p>
-        <h2>{isEditing ? 'Update account' : 'Add an account'}</h2>
+        {/* <h2>{isEditing ? 'Update account' : 'Add an account'}</h2> */}
         <label>Account name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. OPay" /></label>
         <label>Purpose<input value={draft.purpose} onChange={(e) => setDraft({ ...draft, purpose: e.target.value })} placeholder="e.g. Airtime & Bills" /></label>
         <label>Balance (NGN)<AmountInput required step={0.01} value={draft.balance} onValueChange={(balance) => setDraft({ ...draft, balance })} placeholder="0" /></label>
@@ -147,7 +147,7 @@ export function AccountDialog({ open, draft, setDraft, onSave, onClose, isEditin
         {logoUploadError && <p role="alert" style={{ color: '#b33', fontSize: 10, margin: 0 }}>{logoUploadError}</p>}
         <label>Fallback symbol<input value={isAccountImage(draft.symbol) ? '' : draft.symbol} onChange={(e) => setDraft({ ...draft, symbol: e.target.value })} placeholder="₦" maxLength={2} /></label>
         {isAccountImage(draft.symbol) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: 'var(--muted)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: 'var(--muted)', marginTop: '.5rem',  }}>
             <img
               src={selectedLogo ? `/banks/${selectedLogo.fileName}` : draft.symbol}
               alt="Selected bank logo preview"
@@ -415,7 +415,7 @@ export function RecurringDialog({ open, draft, setDraft, accounts, onSave, onClo
       <motion.form className="note-dialog glass-panel recurring-dialog" onSubmit={(event) => { event.preventDefault(); onSave() }} initial={{ y: 40 }} animate={{ y: 0 }}>
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT RECURRING' : 'NEW RECURRING'}</p>
-        <h2>{isEditing ? 'Update reminder' : 'Add a recurring reminder'}</h2>
+        {/* <h2>{isEditing ? 'Update reminder' : 'Add a recurring reminder'}</h2> */}
         <div className="recurring-dialog-fields">
           <label>Type
             <select value={draft.type} onChange={(e) => {
@@ -481,7 +481,7 @@ export function LenderDialog({ open, draft, setDraft, onSave, onClose, isEditing
       >
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT LENDER' : 'NEW LENDER'}</p>
-        <h2>{isEditing ? 'Update lender' : 'Who owes you?'}</h2>
+        {/* <h3>{isEditing ? 'Update lender' : 'Who owes you?'}</h3> */}
         <label>Name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. John Doe" /></label>
         <label>Amount Owed (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
         <label>Date lent<input required type="date" value={draft.date_lent} onChange={(e) => setDraft({ ...draft, date_lent: e.target.value })} /></label>

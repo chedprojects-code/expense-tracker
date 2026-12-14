@@ -79,8 +79,8 @@ export function SettingsView({ profileDraft, setProfileDraft, onSaveProfile, sav
         </div>
       </div>
 
-      <button className="settings-signout" onClick={onSignOut}>
-        <LogOut style={{ width: 15 }} /> Sign out
+      <button className="settings-signout py-6" onClick={onSignOut}>
+        <LogOut style={{ width: 15}} className=""/> <p> Sign out</p>
       </button>
     </section>
   )

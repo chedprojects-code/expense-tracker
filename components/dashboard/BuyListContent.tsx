@@ -90,7 +90,7 @@ export function BuyListContent({ items, onAdd, onToggle, onEdit, onDelete, buyTa
             <motion.div className="note-dialog glass-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
               <button type="button" className="close-button" aria-label="Close dialog" onClick={() => setAddingCategory(null)}><X /></button>
               <p className="eyebrow">BUY LIST</p>
-              <h2>Add a {addingCategory}</h2>
+              {/* <h2>Add a {addingCategory}</h2> */}
               <form className="buy-item-form" onSubmit={(event) => void handleAdd(event)}>
                 <label>Item name
                   <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={addingCategory === 'need' ? 'What do you need?' : 'What do you want?'} autoFocus />

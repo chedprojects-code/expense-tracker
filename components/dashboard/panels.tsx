@@ -89,7 +89,7 @@ export function CategoryDetailsPanel({ open, onClose, categories, transactions, 
   })
 
   return (
-    <Panel open={open} onClose={onClose} eyebrow="BREAKDOWN" title="Category Details">
+    <Panel open={open} onClose={onClose} eyebrow="BREAKDOWN" title="">
       {categories.length === 0 ? (
         <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 20 }}>No expenses recorded this month.</p>
       ) : (

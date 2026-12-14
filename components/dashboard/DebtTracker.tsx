@@ -104,7 +104,7 @@ export function DebtDialog({ open, draft, setDraft, onSave, onClose, isEditing, 
       >
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT DEBT' : 'NEW DEBT'}</p>
-        <h2>{isEditing ? 'Update debt' : 'Who do you owe?'}</h2>
+        {/* <h2>{isEditing ? 'Update debt' : 'Who do you owe?'}</h2> */}
         <label>Name<input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Jane Doe" /></label>
         <label>Amount Owed (NGN)<AmountInput required min={0.01} step={0.01} value={draft.amount} onValueChange={(amount) => setDraft({ ...draft, amount })} placeholder="0" /></label>
         <label>Date borrowed<input required type="date" value={draft.date_owed} onChange={(e) => setDraft({ ...draft, date_owed: e.target.value })} /></label>
