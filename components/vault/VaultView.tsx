@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeOff, Pencil, Plus, ShieldCheck, Trash2, Lock, Unlock } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Plus, Shield, ShieldCheck, ShieldOff, Trash2, Lock, Unlock } from 'lucide-react'
 import { fmt, type Account } from '@/lib/supabase/db'
 import { SectionTitle } from '@/components/dashboard/ui'
 import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
@@ -29,6 +30,7 @@ export function VaultView({
   onEdit,
   onDelete,
 }: VaultViewProps) {
+  const [vaultRevealed, setVaultRevealed] = useState(false)
   const vaultAccounts = accounts.filter((a) => a.is_vault)
   const total = vaultAccounts.reduce((s, a) => s + a.balance, 0)
   return (
@@ -38,8 +40,22 @@ export function VaultView({
         title=""
         action={
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <button className="icon-button" onClick={onToggleHideAmounts} aria-label="Toggle amounts">
+            <button
+              className="icon-button"
+              onClick={onToggleHideAmounts}
+              aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+              title={hideAmounts ? 'Show amounts' : 'Hide amounts'}
+            >
               {hideAmounts ? <EyeOff style={{ width: 13 }} /> : <Eye style={{ width: 13 }} />}
+            </button>
+            <button
+              className="icon-button"
+              onClick={() => setVaultRevealed((revealed) => !revealed)}
+              aria-label={vaultRevealed ? 'Blur vault details' : 'Reveal vault details'}
+              aria-pressed={vaultRevealed}
+              title={vaultRevealed ? 'Blur vault details' : 'Reveal vault details'}
+            >
+              {vaultRevealed ? <ShieldOff style={{ width: 13 }} /> : <Shield style={{ width: 13 }} />}
             </button>
             <button className="text-button" onClick={onAdd}  style={{ padding: '.2rem' }}
 >
@@ -49,6 +65,8 @@ export function VaultView({
         }
       />
 
+      <div className={`vault-private-area${vaultRevealed || vaultAccounts.length === 0 ? ' is-revealed' : ''}`}>
+        <div className="vault-private-content" aria-hidden={vaultAccounts.length > 0 && !vaultRevealed}>
       {/* Summary card */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -199,6 +217,8 @@ export function VaultView({
           </AnimatePresence>
         </div>
       )}
+        </div>
+      </div>
     </section>
   )
 }

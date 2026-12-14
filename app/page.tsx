@@ -32,7 +32,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, CircleMinus, CirclePlus,
   CreditCard, Eye, EyeOff, Pencil, Target, Trash2,
-  TrendingUp, WalletCards, ShieldCheck,
+  TrendingUp, WalletCards, Shield, ShieldCheck, ShieldOff,
 } from 'lucide-react'
 
 export default function Page() {
@@ -40,6 +40,7 @@ export default function Page() {
     user, authLoading, signOut,
     active, setActive, dark, setDark, showBalance, setShowBalance, showSpendableBalance, setShowSpendableBalance,
     dataLoading, actionError, setActionError, actionSuccess, setActionSuccess,
+    hideGoalDetails, setHideGoalDetails,
     viewMonth, viewYear, viewPeriodLabel, showMonthPicker, setShowMonthPicker, shiftMonth, pickMonth, setViewPeriod,
     showNotifications, setShowNotifications, showHelp, setShowHelp,
     showCategoryDetails, setShowCategoryDetails, showSpendingFlow, setShowSpendingFlow,
@@ -441,9 +442,20 @@ export default function Page() {
                     eyebrow="YOUR PLAN"
                     title=""
                     action={
-                      <button className="icon-button" onClick={() => toggleCollapse('savings-goal')} aria-label={collapsed['savings-goal'] ? 'Expand savings goal' : 'Collapse savings goal'}>
-                        <ChevronDown style={{ width: 13, transform: collapsed['savings-goal'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <button
+                          className="icon-button"
+                          onClick={() => setHideGoalDetails(!hideGoalDetails)}
+                          aria-label={hideGoalDetails ? 'Reveal savings goal details' : 'Hide savings goal details'}
+                          aria-pressed={!hideGoalDetails}
+                          title={hideGoalDetails ? 'Reveal savings goal details' : 'Hide savings goal details'}
+                        >
+                          {hideGoalDetails ? <Shield style={{ width: 13 }} /> : <ShieldOff style={{ width: 13 }} />}
+                        </button>
+                        <button className="icon-button" onClick={() => toggleCollapse('savings-goal')} aria-label={collapsed['savings-goal'] ? 'Expand savings goal' : 'Collapse savings goal'}>
+                          <ChevronDown style={{ width: 13, transform: collapsed['savings-goal'] ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
+                        </button>
+                      </div>
                     }
                   />
                   <AnimatePresence initial={false}>
@@ -451,18 +463,20 @@ export default function Page() {
                       {goal ? (
                         <section className="glass-panel goal-card " style={{ cursor: 'pointer' }} onClick={() => setActive('Settings')} >
                           <div className="goal-icon"><Target /></div>
-                          <div className="goal-copy">
-                            <p className="eyebrow">SAVINGS GOAL</p>
-                            <h3>{goal.title}</h3>
-                            <div className="goal-line">
-                              <span>{fmt(goal.current_amount)} of {fmt(goal.target_amount)}</span>
-                              <strong>{goalPercent}%</strong>
+                          <div className={`goal-private-content${hideGoalDetails ? ' is-hidden' : ''}`} aria-hidden={hideGoalDetails} inert={hideGoalDetails}>
+                            <div className="goal-copy">
+                              <p className="eyebrow">SAVINGS GOAL</p>
+                              <h3>{goal.title}</h3>
+                              <div className="goal-line">
+                                <span>{fmt(goal.current_amount)} of {fmt(goal.target_amount)}</span>
+                                <strong>{goalPercent}%</strong>
+                              </div>
+                              <div className="progress">
+                                <motion.i initial={{ width: 0 }} animate={{ width: `${goalPercent}%` }} />
+                              </div>
                             </div>
-                            <div className="progress">
-                              <motion.i initial={{ width: 0 }} animate={{ width: `${goalPercent}%` }} />
-                            </div>
+                            <ChevronRight className="goal-arrow" />
                           </div>
-                          <ChevronRight className="goal-arrow" />
                         </section>
                       ) : (
                         <div className="glass-panel empty-notes savings-goal-empty">
@@ -558,6 +572,8 @@ export default function Page() {
                     onSaveGoal={saveGoal}
                     goal={goal}
                     goalPercent={goalPercent}
+                    hideGoalDetails={hideGoalDetails}
+                    onToggleGoalVisibility={() => setHideGoalDetails(!hideGoalDetails)}
                     onSignOut={signOut}
                   />
                 )}

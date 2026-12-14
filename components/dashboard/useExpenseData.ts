@@ -63,6 +63,7 @@ export function useExpenseData() {
   const [hideAccountAmounts, setHideAccountAmounts] = useLocalStorage('pref:hideAccountAmounts', false)
   const [hiddenAccountAmounts, setHiddenAccountAmounts] = useLocalStorage<string[]>('pref:hiddenAccountAmounts', [])
   const [hideLenderAmounts, setHideLenderAmounts] = useLocalStorage('pref:hideLenderAmounts', false)
+  const [hideGoalDetails, setHideGoalDetails] = useState(true)
   const [collapsed, setCollapsed] = useLocalStorage<Record<string, boolean>>('pref:collapsed', {})
   const [excludedAccounts, setExcludedAccounts] = useLocalStorage<string[]>('pref:excludedAccounts', [])
   const [excludedLenders, setExcludedLenders] = useLocalStorage<string[]>('pref:excludedLenders', [])
@@ -1221,6 +1222,7 @@ export function useExpenseData() {
     stats, chart, netWorth, netAfterFuture, spendableWorth, spendableAfterFuture, goalPercent, unreadCount,
     // ui prefs
     hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
+    hideGoalDetails, setHideGoalDetails,
     preferredAccountId,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,

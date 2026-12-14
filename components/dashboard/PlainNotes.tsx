@@ -428,44 +428,51 @@ export function PlainNotes({
             >
               <div className="note-card-content">
                 <div className="note-card-heading">
-                  <div className="note-card-tags">
-                    {note.tags?.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}
-                    {note.archived && <span className="note-tag archived">Archived</span>}
-                  </div>
-                  <div className="note-card-copy-row" onClick={(event) => event.stopPropagation()}>
-                    <CopyToClipboardButton text={`${note.title}${note.body ? `\n\n${note.body}` : ''}`} label="note" />
+                  <h3 title={note.title}>{note.title}</h3>
+                  <div className="plain-note-heading-tools">
+                    <div className="note-card-tags plain-note-tags">
+                      {note.tags?.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}
+                      {note.archived && <span className="note-tag archived">Archived</span>}
+                    </div>
+                    <div className="note-card-copy-row" onClick={(event) => event.stopPropagation()}>
+                      <CopyToClipboardButton text={`${note.title}${note.body ? `\n\n${note.body}` : ''}`} label="note" />
+                    </div>
                   </div>
                 </div>
-                <h3>{note.title}</h3>
                 {note.body && <p className="plain-note-body">{note.body}</p>}
+              </div>
+              <div className="plain-note-footer">
                 <div className="note-card-meta">
-                  <span className={note.due_date ? `note-due ${getNoteDueStatus(note.due_date)}` : ''}>
-                    {note.due_date ? <><Calendar /> {getNoteDueLabel(note.due_date)}</> : new Date(note.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+                  <span className={`plain-note-date${note.due_date ? ` note-due ${getNoteDueStatus(note.due_date)}` : ''}`}>
+                    {note.due_date && <Calendar />}
+                    <span className="plain-note-date-label">
+                      {note.due_date ? getNoteDueLabel(note.due_date) : new Date(note.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+                    </span>
                   </span>
                   {note.body && note.body.length > 50 && (
                     <span className="plain-note-read-more"><Eye /> Read more</span>
                   )}
                 </div>
-              </div>
-              <div className="note-actions note-card-actions" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className="plain-note-drag-handle"
-                  draggable
-                  aria-label={`Drag to reorder ${note.title}`}
-                  title="Drag to reorder"
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = 'move'
-                    onDragStart(note.id)
-                  }}
-                  onDragEnd={onDragEnd}
-                ><GripVertical /></button>
-              <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={noteIndex === 0} onClick={() => moveNote(noteIndex, -1)}><ArrowUp /></button>
-              <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={noteIndex === plainNotes.length - 1} onClick={() => moveNote(noteIndex, 1)}><ArrowDown /></button>
-                <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
-                <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
-                <button type="button" aria-label="Edit note" title="Edit note" onClick={() => openEdit(note)}><Pencil /></button>
-                <button type="button" aria-label="Delete note" title="Delete note" onClick={() => onDeletePlainNote(note.id)}><Trash2 /></button>
+                <div className="note-actions note-card-actions" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    className="plain-note-drag-handle"
+                    draggable
+                    aria-label={`Drag to reorder ${note.title}`}
+                    title="Drag to reorder"
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'move'
+                      onDragStart(note.id)
+                    }}
+                    onDragEnd={onDragEnd}
+                  ><GripVertical /></button>
+                  <button type="button" aria-label={`Move ${note.title} up`} title="Move up" disabled={noteIndex === 0} onClick={() => moveNote(noteIndex, -1)}><ArrowUp /></button>
+                  <button type="button" aria-label={`Move ${note.title} down`} title="Move down" disabled={noteIndex === plainNotes.length - 1} onClick={() => moveNote(noteIndex, 1)}><ArrowDown /></button>
+                  <button type="button" className={note.pinned ? 'note-flag active' : 'note-flag'} aria-label={note.pinned ? 'Unpin note' : 'Pin note'} title={note.pinned ? 'Unpin note' : 'Pin note'} onClick={() => onTogglePinned(note.id, !note.pinned)}><Pin /></button>
+                  <button type="button" aria-label={note.archived ? 'Restore note' : 'Archive note'} title={note.archived ? 'Restore note' : 'Archive note'} onClick={() => onToggleArchived(note.id, !note.archived)}>{note.archived ? <ArchiveRestore /> : <Archive />}</button>
+                  <button type="button" aria-label="Edit note" title="Edit note" onClick={() => openEdit(note)}><Pencil /></button>
+                  <button type="button" aria-label="Delete note" title="Delete note" onClick={() => onDeletePlainNote(note.id)}><Trash2 /></button>
+                </div>
               </div>
             </motion.article>
           ))}
