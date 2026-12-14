@@ -339,19 +339,19 @@ export function DashboardBottomNavigation({
 }) {
   return (
     <nav className="bottom-nav" aria-label="Primary navigation">
-      <button className={active === 'Home' ? 'nav-active' : ''} onClick={() => onNavigate('Home')}>
+      <button type="button" className={active === 'Home' ? 'nav-active' : ''} aria-current={active === 'Home' ? 'page' : undefined} onClick={() => onNavigate('Home')}>
         <span><Home /></span><small>Home</small>
       </button>
-      <button className={active === 'Notes' ? 'nav-active' : ''} onClick={() => onNavigate('Notes')}>
+      <button type="button" className={active === 'Notes' ? 'nav-active' : ''} aria-current={active === 'Notes' ? 'page' : undefined} onClick={() => onNavigate('Notes')}>
         <span><WalletCards /></span><small>Notes</small>
       </button>
-      <button className="add-nav-btn" onClick={onOpenAdd}>
+      <button type="button" className="add-nav-btn" aria-label="Add" onClick={onOpenAdd}>
         <span className="add-button"><Plus /></span>
       </button>
-      <button className={active === 'Vault' ? 'nav-active' : ''} onClick={() => onNavigate('Vault')}>
+      <button type="button" className={active === 'Vault' ? 'nav-active' : ''} aria-current={active === 'Vault' ? 'page' : undefined} onClick={() => onNavigate('Vault')}>
         <span><ShieldCheck /></span><small>Vault</small>
       </button>
-      <button className={active === 'Insights' ? 'nav-active' : ''} onClick={() => onNavigate('Insights')}>
+      <button type="button" className={active === 'Insights' ? 'nav-active' : ''} aria-current={active === 'Insights' ? 'page' : undefined} onClick={() => onNavigate('Insights')}>
         <span><Sparkles /></span><small>Insights</small>
       </button>
     </nav>

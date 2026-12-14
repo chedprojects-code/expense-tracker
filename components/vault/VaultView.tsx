@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, EyeOff, Pencil, Plus, Shield, ShieldCheck, ShieldOff, Trash2, Lock, Unlock } from 'lucide-react'
 import { fmt, type Account } from '@/lib/supabase/db'
@@ -10,8 +9,10 @@ import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
 interface VaultViewProps {
   accounts: Account[]
   hideAmounts: boolean
+  hideVaultDetails: boolean
   hiddenAccountAmounts: string[]
   onToggleHideAmounts: () => void
+  onToggleVaultDetails: () => void
   onToggleAccountAmount: (id: string) => void
   onToggleVaultHidden: (id: string, current: boolean) => void
   onAdd: () => void
@@ -22,15 +23,17 @@ interface VaultViewProps {
 export function VaultView({
   accounts,
   hideAmounts,
+  hideVaultDetails,
   hiddenAccountAmounts,
   onToggleHideAmounts,
+  onToggleVaultDetails,
   onToggleAccountAmount,
   onToggleVaultHidden,
   onAdd,
   onEdit,
   onDelete,
 }: VaultViewProps) {
-  const [vaultRevealed, setVaultRevealed] = useState(false)
+  const vaultRevealed = !hideVaultDetails
   const vaultAccounts = accounts.filter((a) => a.is_vault)
   const total = vaultAccounts.reduce((s, a) => s + a.balance, 0)
   return (
@@ -50,7 +53,7 @@ export function VaultView({
             </button>
             <button
               className="icon-button"
-              onClick={() => setVaultRevealed((revealed) => !revealed)}
+              onClick={onToggleVaultDetails}
               aria-label={vaultRevealed ? 'Blur vault details' : 'Reveal vault details'}
               aria-pressed={vaultRevealed}
               title={vaultRevealed ? 'Blur vault details' : 'Reveal vault details'}

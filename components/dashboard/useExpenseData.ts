@@ -18,8 +18,9 @@ import {
   calcStats, buildChartPaths,
   applyDailyInterest,
   updateNotesSortOrder, updatePlainNotesSortOrder, updateBuyListSortOrder,
+  mergeUserPreferences,
   type Account, type Note, type SavingsGoal, type Transaction, type Notification, type Lender, type FutureExpense, type PlainNote, type BuyListItem,
-  type RecurringTransaction, type MonthlyBudget, type Debt,
+  type RecurringTransaction, type MonthlyBudget, type Debt, type DashboardPreferences,
 } from '@/lib/supabase/db'
 import {
   createAccountDraft, createGoalDraft, createNoteDraft, createProfileDraft, createTxDraft,
@@ -58,20 +59,93 @@ export function useExpenseData() {
 
   // ── Persisted UI prefs ──────────────────────────────────────────────────────
   const [dark, setDark] = useLocalStorage('pref:dark', false)
-  const [showBalance, setShowBalance] = useLocalStorage('pref:showBalance', true)
-  const [showSpendableBalance, setShowSpendableBalance] = useLocalStorage('pref:showSpendableBalance', showBalance)
-  const [hideAccountAmounts, setHideAccountAmounts] = useLocalStorage('pref:hideAccountAmounts', false)
+  const [showBalance, setShowBalanceLocal] = useLocalStorage('pref:showBalance', true)
+  const [showSpendableBalance, setShowSpendableBalanceLocal] = useLocalStorage('pref:showSpendableBalance', showBalance)
+  const [hideAccountAmounts, setHideAccountAmountsLocal] = useLocalStorage('pref:hideAccountAmounts', false)
   const [hiddenAccountAmounts, setHiddenAccountAmounts] = useLocalStorage<string[]>('pref:hiddenAccountAmounts', [])
-  const [hideLenderAmounts, setHideLenderAmounts] = useLocalStorage('pref:hideLenderAmounts', false)
-  const [hideGoalDetails, setHideGoalDetails] = useState(true)
+  const [hideLenderAmounts, setHideLenderAmountsLocal] = useLocalStorage('pref:hideLenderAmounts', false)
+  const [hideGoalDetails, setHideGoalDetailsLocal] = useLocalStorage('pref:hideGoalDetails', true)
+  const [hideVaultDetails, setHideVaultDetailsLocal] = useLocalStorage('pref:hideVaultDetails', true)
   const [collapsed, setCollapsed] = useLocalStorage<Record<string, boolean>>('pref:collapsed', {})
   const [excludedAccounts, setExcludedAccounts] = useLocalStorage<string[]>('pref:excludedAccounts', [])
   const [excludedLenders, setExcludedLenders] = useLocalStorage<string[]>('pref:excludedLenders', [])
   const [hiddenLenders, setHiddenLenders] = useLocalStorage<string[]>('pref:hiddenLenders', [])
 
+  const persistPreferences = useCallback(async (preferences: DashboardPreferences) => {
+    if (!user) return
+    try {
+      await mergeUserPreferences(preferences)
+    } catch (error) {
+      console.error('[persistDashboardPreferences]', error)
+      setActionError('Could not sync your preferences across devices. Changes remain saved on this device.')
+    }
+  }, [user, setActionError])
+  const setShowBalance = useCallback((value: boolean) => {
+    setShowBalanceLocal(value)
+    void persistPreferences({ showBalance: value })
+  }, [persistPreferences, setShowBalanceLocal])
+  const setShowSpendableBalance = useCallback((value: boolean) => {
+    setShowSpendableBalanceLocal(value)
+    void persistPreferences({ showSpendableBalance: value })
+  }, [persistPreferences, setShowSpendableBalanceLocal])
+  const setHideAccountAmounts = useCallback((value: boolean) => {
+    setHideAccountAmountsLocal(value)
+    void persistPreferences({ hideAccountAmounts: value })
+  }, [persistPreferences, setHideAccountAmountsLocal])
+  const setHideLenderAmounts = useCallback((value: boolean) => {
+    setHideLenderAmountsLocal(value)
+    void persistPreferences({ hideLenderAmounts: value })
+  }, [persistPreferences, setHideLenderAmountsLocal])
+  const setHideGoalDetails = useCallback((value: boolean) => {
+    setHideGoalDetailsLocal(value)
+    void persistPreferences({ hideGoalDetails: value })
+  }, [persistPreferences, setHideGoalDetailsLocal])
+  const setHideVaultDetails = useCallback((value: boolean) => {
+    setHideVaultDetailsLocal(value)
+    void persistPreferences({ hideVaultDetails: value })
+  }, [persistPreferences, setHideVaultDetailsLocal])
+
+  const applyDashboardPreferences = useCallback((preferences: DashboardPreferences) => {
+    if (typeof preferences.showBalance === 'boolean') setShowBalanceLocal(preferences.showBalance)
+    if (typeof preferences.showSpendableBalance === 'boolean') setShowSpendableBalanceLocal(preferences.showSpendableBalance)
+    if (typeof preferences.hideAccountAmounts === 'boolean') setHideAccountAmountsLocal(preferences.hideAccountAmounts)
+    if (typeof preferences.hideLenderAmounts === 'boolean') setHideLenderAmountsLocal(preferences.hideLenderAmounts)
+    if (typeof preferences.hideGoalDetails === 'boolean') setHideGoalDetailsLocal(preferences.hideGoalDetails)
+    if (typeof preferences.hideVaultDetails === 'boolean') setHideVaultDetailsLocal(preferences.hideVaultDetails)
+
+    const hiddenAccounts = preferences.hiddenAccountAmounts
+    if (hiddenAccounts && typeof hiddenAccounts === 'object' && !Array.isArray(hiddenAccounts)) {
+      setHiddenAccountAmounts(Object.entries(hiddenAccounts).filter(([, hidden]) => hidden).map(([id]) => id))
+    }
+    const collapseState = preferences.collapsed
+    if (collapseState && typeof collapseState === 'object' && !Array.isArray(collapseState)) {
+      const validCollapseState = Object.fromEntries(
+        Object.entries(collapseState).filter(([, isCollapsed]) => typeof isCollapsed === 'boolean')
+      )
+      setCollapsed((previous) => ({ ...previous, ...validCollapseState }))
+    }
+  }, [
+    setShowBalanceLocal, setShowSpendableBalanceLocal, setHideAccountAmountsLocal,
+    setHideLenderAmountsLocal, setHideGoalDetailsLocal, setHideVaultDetailsLocal,
+    setHiddenAccountAmounts, setCollapsed,
+  ])
+  const preferencesSnapshotRef = useRef<DashboardPreferences>({})
+  preferencesSnapshotRef.current = {
+    showBalance,
+    showSpendableBalance,
+    hideAccountAmounts,
+    hiddenAccountAmounts: Object.fromEntries(hiddenAccountAmounts.map((id) => [id, true])),
+    hideLenderAmounts,
+    hideGoalDetails,
+    hideVaultDetails,
+    collapsed,
+  }
+
   const toggleCollapse = useCallback((key: string) => {
-    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }))
-  }, [setCollapsed])
+    const nextCollapsed = { ...collapsed, [key]: !collapsed[key] }
+    setCollapsed(nextCollapsed)
+    void persistPreferences({ collapsed: { [key]: nextCollapsed[key] } })
+  }, [collapsed, persistPreferences, setCollapsed])
 
   const toggleExcludeAccount = useCallback((id: string) => {
     const shouldInclude = excludedAccounts.includes(id)
@@ -82,10 +156,13 @@ export function useExpenseData() {
   }, [excludedAccounts, setExcludedAccounts, announceSuccess])
 
   const toggleHideAccountAmount = useCallback((id: string) => {
-    setHiddenAccountAmounts((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    )
-  }, [setHiddenAccountAmounts])
+    const isHidden = hiddenAccountAmounts.includes(id)
+    const nextHidden = isHidden
+      ? hiddenAccountAmounts.filter((accountId) => accountId !== id)
+      : [...hiddenAccountAmounts, id]
+    setHiddenAccountAmounts(nextHidden)
+    void persistPreferences({ hiddenAccountAmounts: { [id]: !isHidden } })
+  }, [hiddenAccountAmounts, persistPreferences, setHiddenAccountAmounts])
 
   const toggleExcludeLender = useCallback((id: string) => {
     const shouldInclude = excludedLenders.includes(id) || hiddenLenders.includes(id)
@@ -188,6 +265,12 @@ export function useExpenseData() {
         getRecurringTransactions(user.id),
       ])
       setProfile(p)
+      if (p) {
+        applyDashboardPreferences(p.preferences ?? {})
+        if (!p.preferences || Object.keys(p.preferences).length === 0) {
+          void persistPreferences(preferencesSnapshotRef.current)
+        }
+      }
       setAccounts(a)
       if (a.some((acc) => acc.annual_interest > 0)) {
         await applyDailyInterest(a)
@@ -212,7 +295,7 @@ export function useExpenseData() {
     } finally {
       setDataLoading(false)
     }
-  }, [user])
+  }, [user, applyDashboardPreferences, persistPreferences])
 
   useEffect(() => { loadData() }, [loadData])
 
@@ -247,6 +330,16 @@ export function useExpenseData() {
   const refreshLenders = useCallback(async () => { if (user) setLenders(await getLenders(user.id)) }, [user])
   const refreshDebts = useCallback(async () => { if (user) setDebts(await getDebts(user.id)) }, [user])
   const refreshFutureExpenses = useCallback(async () => { if (user) setFutureExpenses(await getFutureExpenses(user.id)) }, [user])
+  const refreshUserPreferences = useCallback(async () => {
+    if (!user) return
+    try {
+      const currentProfile = await getProfile(user.id)
+      if (currentProfile?.preferences) applyDashboardPreferences(currentProfile.preferences)
+    } catch (error) {
+      console.error('[refreshDashboardPreferences]', error)
+      setActionError('Could not refresh preferences from another device.')
+    }
+  }, [user, applyDashboardPreferences, setActionError])
 
   // ── Realtime subscriptions ──────────────────────────────────────────────────
   // Each table gets its own targeted refresh. Sort-order updates are debounced
@@ -260,6 +353,9 @@ export function useExpenseData() {
     const supabase = createClient()
     const channel = supabase
       .channel('db-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` }, () => {
+        void refreshUserPreferences()
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${user.id}` }, () => refreshTransactions())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts', filter: `user_id=eq.${user.id}` }, () => refreshAccounts())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notes', filter: `user_id=eq.${user.id}` }, () => {
@@ -284,7 +380,7 @@ export function useExpenseData() {
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [user, viewMonth, viewYear, refreshTransactions, refreshAccounts, refreshNotes, refreshLenders, refreshDebts, refreshFutureExpenses, refreshPlainNotes, refreshBuyList, refreshRecurringTransactions])
+  }, [user, viewMonth, viewYear, refreshUserPreferences, refreshTransactions, refreshAccounts, refreshNotes, refreshLenders, refreshDebts, refreshFutureExpenses, refreshPlainNotes, refreshBuyList, refreshRecurringTransactions])
 
   // ── Derived values ──────────────────────────────────────────────────────────
   const stats = calcStats(transactions, viewMonth, viewYear)
@@ -1223,6 +1319,7 @@ export function useExpenseData() {
     // ui prefs
     hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
     hideGoalDetails, setHideGoalDetails,
+    hideVaultDetails, setHideVaultDetails,
     preferredAccountId,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,

@@ -5,8 +5,12 @@ create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text not null default '',
   initials text not null default '',
+  preferences jsonb not null default '{}'::jsonb,
   updated_at timestamptz default now()
 );
+
+alter table public.profiles
+  add column if not exists preferences jsonb not null default '{}'::jsonb;
 
 -- Accounts (bank/wallet accounts per user)
 create table if not exists accounts (
@@ -88,6 +92,59 @@ alter table savings_goals enable row level security;
 
 drop policy if exists "Users can manage their own profile" on profiles;
 create policy "Users can manage their own profile" on profiles for all using (auth.uid() = id);
+
+create or replace function public.update_user_preferences(p_preferences jsonb)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  updated_preferences jsonb;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required to update preferences.';
+  end if;
+  if p_preferences is null or jsonb_typeof(p_preferences) <> 'object' then
+    raise exception 'Preferences must be a JSON object.';
+  end if;
+  if p_preferences ? 'collapsed' and jsonb_typeof(p_preferences->'collapsed') <> 'object' then
+    raise exception 'Collapsed preferences must be a JSON object.';
+  end if;
+  if p_preferences ? 'hiddenAccountAmounts' and jsonb_typeof(p_preferences->'hiddenAccountAmounts') <> 'object' then
+    raise exception 'Hidden account amount preferences must be a JSON object.';
+  end if;
+
+  update public.profiles
+  set preferences =
+        coalesce(preferences, '{}'::jsonb)
+        || (p_preferences - 'collapsed' - 'hiddenAccountAmounts')
+        || case
+          when p_preferences ? 'collapsed' then jsonb_build_object(
+            'collapsed',
+            coalesce(preferences->'collapsed', '{}'::jsonb) || p_preferences->'collapsed'
+          )
+          else '{}'::jsonb
+        end
+        || case
+          when p_preferences ? 'hiddenAccountAmounts' then jsonb_build_object(
+            'hiddenAccountAmounts',
+            coalesce(preferences->'hiddenAccountAmounts', '{}'::jsonb) || p_preferences->'hiddenAccountAmounts'
+          )
+          else '{}'::jsonb
+        end,
+      updated_at = now()
+  where id = auth.uid()
+  returning preferences into updated_preferences;
+
+  if updated_preferences is null then
+    raise exception 'The user profile could not be found.';
+  end if;
+
+  return updated_preferences;
+end;
+$$;
+
 drop policy if exists "Users can manage their own accounts" on accounts;
 create policy "Users can manage their own accounts" on accounts for all using (auth.uid() = user_id);
 drop policy if exists "Users can manage their own transactions" on transactions;
@@ -131,6 +188,15 @@ drop policy if exists "Users can manage their own lenders" on lenders;
 create policy "Users can manage their own lenders" on lenders for all using (auth.uid() = user_id);
 
 -- Enable Realtime for live data refresh (run once — skip if already done)
+do $$ begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'profiles'
+  ) then
+    alter publication supabase_realtime add table public.profiles;
+  end if;
+end $$;
+
 do $$ begin
   if not exists (
     select 1 from pg_publication_tables

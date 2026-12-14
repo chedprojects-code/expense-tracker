@@ -6,6 +6,18 @@ export type Profile = {
   name: string
   initials: string
   updated_at: string
+  preferences?: DashboardPreferences | null
+}
+
+export type DashboardPreferences = {
+  showBalance?: boolean
+  showSpendableBalance?: boolean
+  hideAccountAmounts?: boolean
+  hiddenAccountAmounts?: Record<string, boolean>
+  hideLenderAmounts?: boolean
+  hideGoalDetails?: boolean
+  hideVaultDetails?: boolean
+  collapsed?: Record<string, boolean>
 }
 
 export type Account = {
@@ -108,6 +120,13 @@ export async function updateProfile(userId: string, updates: Partial<Pick<Profil
     .from('profiles')
     .upsert({ id: userId, ...updates, updated_at: new Date().toISOString() })
   throwOnSupabaseError(error)
+}
+
+export async function mergeUserPreferences(preferences: DashboardPreferences): Promise<DashboardPreferences> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('update_user_preferences', { p_preferences: preferences })
+  throwOnSupabaseError(error)
+  return data ?? preferences
 }
 
 // ─── Accounts ───────────────────────────────────────────────────────────────

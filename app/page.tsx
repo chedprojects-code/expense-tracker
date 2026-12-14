@@ -55,7 +55,7 @@ export default function Page() {
     showLenderDialog, lenderDraft, setLenderDraft, editingLender, openLender, closeLender, saveLender, removeLender,
     lenderToRepay, openLenderRepayment, closeLenderRepayment, saveLenderRepayment,
     debts, showDebtDialog, debtDraft, setDebtDraft, editingDebt, openDebt, closeDebt, saveDebt, removeDebt, markDebtPaid,
-    hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
+    hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount, hideVaultDetails, setHideVaultDetails,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
     excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
@@ -494,8 +494,10 @@ export default function Page() {
                   <VaultView
                     accounts={accounts}
                     hideAmounts={hideAccountAmounts}
+                    hideVaultDetails={hideVaultDetails}
                     hiddenAccountAmounts={hiddenAccountAmounts}
                     onToggleHideAmounts={() => setHideAccountAmounts(!hideAccountAmounts)}
+                    onToggleVaultDetails={() => setHideVaultDetails(!hideVaultDetails)}
                     onToggleAccountAmount={toggleHideAccountAmount}
                     onToggleVaultHidden={toggleVaultHidden}
                     onAdd={openAccount}
