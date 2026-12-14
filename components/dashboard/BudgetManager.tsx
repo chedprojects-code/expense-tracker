@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Pencil, Save, Trash2, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronDown, Pencil, Save, Trash2, X } from 'lucide-react'
 import { fmt, type MonthlyBudget, type Transaction } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
 import { AmountInput } from '@/components/ui/AmountInput'
@@ -13,13 +13,15 @@ const COMMON_EXPENSE_CATEGORIES = [
   'Shopping', 'Health', 'Rent', 'Other',
 ]
 
-export function BudgetManager({ budgets, transactions, month, year, onSave, onDelete }: {
+export function BudgetManager({ budgets, transactions, month, year, onSave, onDelete, collapsed, onToggleCollapse }: {
   budgets: MonthlyBudget[]
   transactions: Transaction[]
   month: number
   year: number
   onSave: (category: string, amount: number, budgetId?: string) => Promise<void>
-  onDelete: (id: string) => Promise<void>
+  onDelete: (id: string) => Promise<boolean>
+  collapsed: boolean
+  onToggleCollapse: () => void
 }) {
   const [category, setCategory] = useState(COMMON_EXPENSE_CATEGORIES[0])
   const [amount, setAmount] = useState('')
@@ -87,8 +89,8 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
     setDeletingId(budget.id)
     setError('')
     try {
-      await onDelete(budget.id)
-      if (editingBudget?.id === budget.id) resetForm()
+      const deleted = await onDelete(budget.id)
+      if (deleted && editingBudget?.id === budget.id) resetForm()
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Could not delete this budget.')
     } finally {
@@ -98,7 +100,35 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
 
   return (
     <section className="budget-manager">
-      <SectionTitle eyebrow="BUDGETING" title="" />
+      <SectionTitle
+        eyebrow="BUDGETING"
+        title=""
+        action={
+          <div className="insights-section-controls">
+            <span>{budgets.length} budgets · {fmt(totalBudget)}</span>
+            <button
+              type="button"
+              className="icon-button insights-collapse-toggle"
+              aria-label={collapsed ? 'Expand budgeting' : 'Collapse budgeting'}
+              aria-expanded={!collapsed}
+              aria-controls="insights-budgeting-content"
+              onClick={onToggleCollapse}
+            >
+              <ChevronDown style={{ width: 13, transform: collapsed ? 'rotate(-90deg)' : 'none', transition: 'transform .2s' }} />
+            </button>
+          </div>
+        }
+      />
+      <AnimatePresence initial={false}>
+        {!collapsed && (
+          <motion.div
+            id="insights-budgeting-content"
+            key="insights-budgeting-content"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            style={{ overflow: 'hidden' }}
+          >
       <div className="budget-summary">
         <div className="glass-panel budget-summary-card">
           <span>Total budget</span>
@@ -194,6 +224,9 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
           })}
         </div>
       )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }

@@ -211,7 +211,7 @@ export function TxDialog({ open, draft, setDraft, onSave, onClose, isEditing, ac
       >
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">{isEditing ? 'EDIT TRANSACTION' : 'NEW TRANSACTION'}</p>
-        <h2>{isEditing ? 'Update transaction' : 'Record money in or out'}</h2>
+        {/* <h2>{isEditing ? 'Update transaction' : 'Record money in or out'}</h2> */}
         <label>Type
           <select value={draft.type} onChange={(e) => {
             const type = e.target.value as TxDraft['type']

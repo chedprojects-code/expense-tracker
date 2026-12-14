@@ -559,6 +559,8 @@ export default function Page() {
                     budgets={monthlyBudgets}
                     onSaveBudget={saveBudget}
                     onDeleteBudget={removeBudget}
+                    collapsed={collapsed}
+                    onToggleCollapse={toggleCollapse}
                   />
                 )}
 

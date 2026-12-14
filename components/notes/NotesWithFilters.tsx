@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { createClient } from '@/lib/supabase/client'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 import { stripAmountFormatting } from '@/lib/amount-format'
 import { Plus, Pencil, Trash2, Calendar, Clock, ArrowRightLeft, X, Loader2, FileText } from 'lucide-react'
 
@@ -41,6 +42,7 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
   const [success, setSuccess] = useState('')
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const { user } = useAuth()
+  const confirmDelete = useConfirmDelete()
   const supabase = createClient()
 
   const getFilteredNotes = useCallback((): Note[] => {
@@ -182,7 +184,11 @@ export function NotesWithFilters({ initialNotes, onNotesUpdated }: NotesWithFilt
 
   const deleteNote = async (id: string) => {
     if (!user) return
-    if (!confirm('Are you sure you want to delete this note?')) return
+    const noteToDelete = notes.find((item) => item.id === id)
+    if (!await confirmDelete(
+      'This note will be permanently removed.',
+      noteToDelete ? `Delete ${noteToDelete.title}?` : undefined
+    )) return
 
     setLoading(true)
     setError('')

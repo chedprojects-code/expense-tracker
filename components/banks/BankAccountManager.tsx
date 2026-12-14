@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { createClient } from '@/lib/supabase/client'
 import { AmountInput } from '@/components/ui/AmountInput'
+import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 import { Plus, Pencil, Trash2, Banknote, X, Loader2 } from 'lucide-react'
 
 type BankAccount = {
@@ -47,6 +48,7 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
   const [success, setSuccess] = useState('')
   const router = useRouter()
   const { user } = useAuth()
+  const confirmDelete = useConfirmDelete()
   const supabase = createClient()
 
   const getTotalBalance = useCallback((): string => {
@@ -159,7 +161,11 @@ export function BankAccountManager({ initialBanks, onBanksUpdated }: BankAccount
 
   const deleteBank = async (id: string) => {
     if (!user) return
-    if (!confirm('Are you sure you want to delete this bank account?')) return
+    const bank = banks.find((item) => item.id === id)
+    if (!await confirmDelete(
+      'This bank account will be permanently removed.',
+      bank ? `Delete ${bank.name}?` : undefined
+    )) return
 
     setLoading(true)
     setError('')

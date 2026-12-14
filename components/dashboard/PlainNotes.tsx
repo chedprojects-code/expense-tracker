@@ -9,6 +9,7 @@ import { getNoteDueLabel, getNoteDueStatus, parseNoteTags } from '@/lib/notes-ut
 import { GlassIcon } from './ui'
 import { useDragSort } from '@/hooks/useDragSort'
 import { CopyToClipboardButton } from './CopyToClipboardButton'
+import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 
 type PreviewPhoto = { src: string; title: string; revoke: boolean; path?: string }
 
@@ -67,13 +68,13 @@ export function PlainNotes({
   const [draftImagePaths, setDraftImagePaths] = useState<string[]>([])
   const [draftImageFiles, setDraftImageFiles] = useState<File[]>([])
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
-  const [imageToDelete, setImageToDelete] = useState<{ noteId: string; path: string } | null>(null)
   const [imageError, setImageError] = useState('')
   const [imageRecoveryStatus, setImageRecoveryStatus] = useState('')
   const [imagePreview, setImagePreview] = useState<{ photos: PreviewPhoto[]; index: number } | null>(null)
   const [saving, setSaving] = useState(false)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [viewing, setViewing] = useState<PlainNote | null>(null)
+  const confirmDelete = useConfirmDelete()
   const bodyInput = useRef<HTMLTextAreaElement>(null)
   const previewPhotos = imagePreview?.photos
   const plainNotesRef = useRef(allPlainNotes)
@@ -278,20 +279,20 @@ export function PlainNotes({
       setImageError('Could not clear the local photo recovery copy.')
     })
   }
-  const confirmDeleteImage = async () => {
-    if (!imageToDelete || deletingPhoto) return
+  const confirmDeleteImage = async (noteId: string, path: string) => {
+    if (deletingPhoto) return
     setDeletingPhoto(true)
     try {
-      await onDeletePlainNoteImage(imageToDelete.noteId, imageToDelete.path)
-      setDraftImagePaths((paths) => paths.filter((path) => path !== imageToDelete.path))
-      setViewing((note) => note?.id === imageToDelete.noteId
-        ? { ...note, image_paths: note.image_paths.filter((path) => path !== imageToDelete.path) }
+      if (!await confirmDelete('This photo will be permanently removed.', 'Delete this photo?')) return
+      await onDeletePlainNoteImage(noteId, path)
+      setDraftImagePaths((paths) => paths.filter((imagePath) => imagePath !== path))
+      setViewing((note) => note?.id === noteId
+        ? { ...note, image_paths: note.image_paths.filter((imagePath) => imagePath !== path) }
         : note)
       setImageUrls((urls) => {
-        const { [imageToDelete.path]: _deletedUrl, ...remaining } = urls
+        const { [path]: _deletedUrl, ...remaining } = urls
         return remaining
       })
-      setImageToDelete(null)
       setImageError('')
     } catch {
       setImageError('Could not delete this photo. Please try again.')
@@ -309,7 +310,7 @@ export function PlainNotes({
           <figcaption>
             <button type="button" aria-label={`View photo ${index + 1}`} title="View photo" onClick={() => viewSavedImage(path, paths, includeDraftFiles)}><Eye /></button>
             <button type="button" aria-label={`Download photo ${index + 1}`} title="Download photo" onClick={() => void downloadImage(path, index)}><Download /></button>
-            <button type="button" aria-label={`Delete photo ${index + 1}`} title="Delete photo" onClick={() => setImageToDelete({ noteId, path })}><Trash2 /></button>
+            <button type="button" aria-label={`Delete photo ${index + 1}`} title="Delete photo" disabled={deletingPhoto} onClick={() => void confirmDeleteImage(noteId, path)}><Trash2 /></button>
           </figcaption>
         </figure>
       ))}
@@ -595,21 +596,6 @@ export function PlainNotes({
               <button className="primary-button" onClick={handleSave} disabled={!draftTitle.trim() || saving} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
                 <Save style={{ width: 14 }} />{saving ? 'Saving…' : editing ? 'Update Note' : 'Save Note'}
               </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {imageToDelete && (
-          <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setImageToDelete(null)}>
-            <motion.div className="note-dialog glass-panel" role="alertdialog" aria-modal="true" aria-labelledby="delete-photo-title" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(event) => event.stopPropagation()}>
-              <h2 id="delete-photo-title">Delete this photo?</h2>
-              <p>Are you sure you want to delete this photo? This cannot be undone.</p>
-              <div className="buy-item-form-actions">
-                <button type="button" className="buy-item-cancel" onClick={() => setImageToDelete(null)}>Cancel</button>
-                <button type="button" className="primary-button" disabled={deletingPhoto} onClick={() => void confirmDeleteImage()} style={{ margin: 0 }}><Trash2 /> {deletingPhoto ? 'Deleting…' : 'Delete photo'}</button>
-              </div>
             </motion.div>
           </motion.div>
         )}

@@ -6,7 +6,7 @@ export type NoteSearchFilters = {
   query: string
   status: 'active' | 'pinned' | 'archived' | 'all'
   tag: string
-  due: 'all' | 'overdue' | 'soon'
+  due: 'all' | 'due' | 'overdue' | 'soon'
 }
 
 export const DEFAULT_NOTE_SEARCH_FILTERS: NoteSearchFilters = {
@@ -21,6 +21,7 @@ export function matchesNoteSearchFilters(note: Note | PlainNote, filters: NoteSe
   if (filters.status === 'archived' && !note.archived) return false
   if (filters.status === 'pinned' && (!note.pinned || note.archived)) return false
   if (filters.tag && !(note.tags ?? []).some((tag) => tag.toLocaleLowerCase() === filters.tag.toLocaleLowerCase())) return false
+  if (filters.due === 'due' && !['overdue', 'today', 'soon'].includes(getNoteDueStatus(note.due_date))) return false
   if (filters.due === 'overdue' && getNoteDueStatus(note.due_date) !== 'overdue') return false
   if (filters.due === 'soon' && !['today', 'soon'].includes(getNoteDueStatus(note.due_date))) return false
   const query = filters.query.trim().toLocaleLowerCase()

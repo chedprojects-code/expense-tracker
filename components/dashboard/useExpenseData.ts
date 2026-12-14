@@ -31,10 +31,12 @@ import type { GoalDraft, LenderDraft, DebtDraft, FutureExpenseDraft, DashboardSe
 import { createClient } from '@/lib/supabase/client'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { formatLocalDate } from '@/lib/date-utils'
+import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 export function useExpenseData() {
   const { user, loading: authLoading, signOut } = useAuth()
+  const confirmDelete = useConfirmDelete()
   const router = useRouter()
 
   // Auth guard
@@ -141,8 +143,8 @@ export function useExpenseData() {
     collapsed,
   }
 
-  const toggleCollapse = useCallback((key: string) => {
-    const nextCollapsed = { ...collapsed, [key]: !collapsed[key] }
+  const toggleCollapse = useCallback((key: string, defaultCollapsed = false) => {
+    const nextCollapsed = { ...collapsed, [key]: !(collapsed[key] ?? defaultCollapsed) }
     setCollapsed(nextCollapsed)
     void persistPreferences({ collapsed: { [key]: nextCollapsed[key] } })
   }, [collapsed, persistPreferences, setCollapsed])
@@ -480,6 +482,7 @@ export function useExpenseData() {
   }, [announceSuccess])
 
   const removeNote = useCallback(async (id: string) => {
+    if (!await confirmDelete('This financial note will be permanently removed.')) return
     try {
       await deleteNote(id)
       setNotes((prev) => prev.filter((x) => x.id !== id))
@@ -488,7 +491,7 @@ export function useExpenseData() {
       console.error('[removeNote]', err)
       setActionError('Could not delete this note. Please try again.')
     }
-  }, [announceSuccess])
+  }, [announceSuccess, confirmDelete])
 
   // ── Accounts CRUD ───────────────────────────────────────────────────────────
   const openAccount = useCallback((account?: Account) => {
@@ -539,7 +542,11 @@ export function useExpenseData() {
 
   const removeAccount = useCallback(async (id: string) => {
     const account = accounts.find((item) => item.id === id)
-    if (account && !window.confirm(`Delete ${account.name}? Its existing transactions will remain, but will no longer be linked to the account.`)) return
+    const title = account ? `Delete ${account.name}?` : undefined
+    const description = account
+      ? 'Its existing transactions will remain, but will no longer be linked to the account.'
+      : 'This account will be permanently removed.'
+    if (!await confirmDelete(description, title)) return
     try {
       await deleteAccount(id)
       setAccounts((prev) => prev.filter((x) => x.id !== id))
@@ -548,7 +555,7 @@ export function useExpenseData() {
       console.error('[removeAccount]', err)
       setActionError('Could not delete this account. Please try again.')
     }
-  }, [accounts, announceSuccess])
+  }, [accounts, announceSuccess, confirmDelete])
 
   // ── Transactions ────────────────────────────────────────────────────────────
   const openTx = useCallback((type: 'income' | 'expense' | 'transfer' = 'expense', tx?: Transaction) => {
@@ -614,8 +621,9 @@ export function useExpenseData() {
   }, [txDraft, editingTx, user, setPreferredAccountId, refreshAccounts, announceSuccess])
 
   const removeTx = useCallback(async (id: string) => {
+    const transaction = transactions.find((item) => item.id === id)
+    if (!await confirmDelete('This transaction will be permanently removed from your history.')) return
     try {
-      const transaction = transactions.find((item) => item.id === id)
       await deleteTransaction(id)
       setTransactions((prev) => prev.filter((x) => x.id !== id))
       if (transaction?.buy_list_item_id) {
@@ -634,7 +642,7 @@ export function useExpenseData() {
       console.error('[removeTx]', err)
       setActionError(err instanceof Error ? err.message : 'Could not delete this transaction.')
     }
-  }, [transactions, futureExpenses, refreshAccounts, announceSuccess])
+  }, [transactions, futureExpenses, refreshAccounts, announceSuccess, confirmDelete])
 
   // ── Savings Goal ────────────────────────────────────────────────────────────
   const saveGoal = useCallback(async () => {
@@ -759,7 +767,9 @@ export function useExpenseData() {
 
   const removeLender = useCallback(async (id: string) => {
     const lender = lenders.find((item) => item.id === id)
-    if (!lender || !window.confirm(`Delete ${lender.name}? This removes the outstanding receivable from your net worth but does not change any account balance.`)) return
+    const title = lender ? `Delete ${lender.name}?` : undefined
+    const description = 'This removes the outstanding receivable from your net worth but does not change any account balance.'
+    if (!await confirmDelete(description, title)) return
     try {
       await deleteLender(id)
       setLenders((prev) => prev.filter((x) => x.id !== id))
@@ -768,7 +778,7 @@ export function useExpenseData() {
       console.error('[removeLender]', err)
       setActionError('Could not delete this lender. Please try again.')
     }
-  }, [lenders, announceSuccess])
+  }, [lenders, announceSuccess, confirmDelete])
 
   // ── Debts CRUD ──────────────────────────────────────────────────────────────
   const openDebt = useCallback((debt?: Debt) => {
@@ -812,6 +822,7 @@ export function useExpenseData() {
 
   const removeDebt = useCallback(async (id: string) => {
     if (!user) return
+    if (!await confirmDelete('This debt will be permanently removed from your list.')) return
     try {
       await deleteDebtDb(id, user.id)
       setDebts((prev) => prev.filter((debt) => debt.id !== id))
@@ -820,10 +831,11 @@ export function useExpenseData() {
       console.error('[removeDebt]', err)
       setActionError('Could not delete this debt. Please try again.')
     }
-  }, [user, announceSuccess])
+  }, [user, announceSuccess, confirmDelete])
 
   const markDebtPaid = useCallback(async (id: string) => {
     if (!user) return
+    if (!await confirmDelete('This will remove the debt from your list.', 'Mark this debt as paid?')) return
     try {
       await deleteDebtDb(id, user.id)
       setDebts((prev) => prev.filter((debt) => debt.id !== id))
@@ -832,7 +844,7 @@ export function useExpenseData() {
       console.error('[markDebtPaid]', err)
       setActionError('Could not mark this debt as paid. Please try again.')
     }
-  }, [user, announceSuccess])
+  }, [user, announceSuccess, confirmDelete])
 
   // ── Future Expenses CRUD ─────────────────────────────────────────────────────────
   const openFutureExpense = useCallback((item?: FutureExpense) => {
@@ -883,6 +895,7 @@ export function useExpenseData() {
       setActionError('Paid planned expenses cannot be deleted from this list.')
       return
     }
+    if (!await confirmDelete('This planned expense will be permanently removed.')) return
     try {
       await deleteFutureExpense(id)
       setFutureExpenses((prev) => prev.filter((x) => x.id !== id))
@@ -891,7 +904,7 @@ export function useExpenseData() {
       console.error('[removeFutureExpense]', err)
       setActionError('Could not delete this planned expense. Please try again.')
     }
-  }, [futureExpenses, announceSuccess])
+  }, [futureExpenses, announceSuccess, confirmDelete])
 
   const settleFutureExpenseAction = useCallback(async (id: string, amount: number, accountId: string | null) => {
     try {
@@ -990,9 +1003,10 @@ export function useExpenseData() {
 
   const removeBuyListItem = useCallback(async (id: string) => {
     const item = buyListItems.find((buyItem) => buyItem.id === id)
-    if (item && !window.confirm(item.bought
-      ? 'Remove this item from the list? Its recorded transaction will remain in your history.'
-      : 'Remove this item from your buy list?')) return
+    const description = item?.bought
+      ? 'The item will be removed from your list. Its recorded transaction will remain in your history.'
+      : 'This item will be permanently removed from your buy list.'
+    if (!await confirmDelete(description)) return
     try {
       await deleteBuyListItem(id)
       setBuyListItems((prev) => prev.filter((x) => x.id !== id))
@@ -1001,7 +1015,7 @@ export function useExpenseData() {
       console.error('[removeBuyListItem]', err)
       setActionError('Could not delete this buy-list item. Please try again.')
     }
-  }, [buyListItems, announceSuccess])
+  }, [buyListItems, announceSuccess, confirmDelete])
 
   const openRecurring = useCallback((rule?: RecurringTransaction) => {
     setActionError('')
@@ -1047,6 +1061,7 @@ export function useExpenseData() {
   }, [user, recurringDraft, editingRecurring, closeRecurring, announceSuccess])
 
   const removeRecurring = useCallback(async (id: string) => {
+    if (!await confirmDelete('This recurring reminder will be permanently removed.')) return
     try {
       await deleteRecurringTransaction(id)
       setRecurringTransactions((prev) => prev.filter((rule) => rule.id !== id))
@@ -1055,7 +1070,7 @@ export function useExpenseData() {
       console.error('[removeRecurring]', err)
       setActionError('Could not delete this recurring reminder.')
     }
-  }, [announceSuccess])
+  }, [announceSuccess, confirmDelete])
 
   const recordRecurring = useCallback(async (id: string) => {
     try {
@@ -1091,11 +1106,13 @@ export function useExpenseData() {
     }
   }, [user, viewYear, viewMonth, monthlyBudgets, announceSuccess])
 
-  const removeBudget = useCallback(async (id: string) => {
+  const removeBudget = useCallback(async (id: string): Promise<boolean> => {
+    if (!await confirmDelete('This monthly budget will be permanently removed.')) return false
     try {
       await deleteMonthlyBudget(id)
       setMonthlyBudgets((prev) => prev.filter((budget) => budget.id !== id))
       announceSuccess('Budget deleted.')
+      return true
     } catch (err) {
       console.error('[removeBudget]', err)
       const message = 'Could not delete this budget. Please try again.'
@@ -1183,6 +1200,7 @@ export function useExpenseData() {
   }, [announceSuccess])
 
   const removePlainNote = useCallback(async (id: string) => {
+    if (!await confirmDelete('This plain note will be permanently removed.')) return
     try {
       await deletePlainNote(id)
       setPlainNotes((prev) => prev.filter((x) => x.id !== id))
@@ -1191,7 +1209,7 @@ export function useExpenseData() {
       console.error('[removePlainNote]', err)
       setActionError('Could not delete this note. Please try again.')
     }
-  }, [announceSuccess])
+  }, [announceSuccess, confirmDelete])
 
   // ── Reorder ─────────────────────────────────────────────────────────────────
   const reorderNotes = useCallback(async (reordered: Note[]) => {

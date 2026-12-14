@@ -1781,3 +1781,551 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
   .bottom-nav .add-button { width: 34px !important; height: 34px !important; transform: none; border-radius: 11px !important; }
   .bottom-nav .add-button svg { width: 17px; height: 17px; }
 }
+
+.insights-page > .section-head,
+.insights-page .insights-content-section .section-head,
+.insights-page .budget-manager .section-head,
+.insights-page .transaction-history-module .section-head {
+  margin: 12px 2px 7px;
+}
+
+.insights-page .insights-summary-grid .stat-card {
+  padding: 10px 11px;
+}
+
+.insights-page .insights-section-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.insights-page .insights-collapse-toggle {
+  width: 27px;
+  height: 27px;
+  flex: none;
+}
+
+.insights-page .insights-category-card {
+  padding: 10px 12px;
+  border-radius: 16px;
+}
+
+.insights-page .insights-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.insights-page .insights-category-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.insights-page .category-bar {
+  margin-top: 3px;
+}
+
+.insights-page .budget-manager {
+  margin-top: 6px;
+}
+
+.insights-page .budget-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.insights-page .budget-summary-card {
+  padding: 8px;
+  border-radius: 12px;
+}
+
+.insights-page .budget-summary-card span {
+  font-size: 8px;
+  margin-bottom: 4px;
+}
+
+.insights-page .budget-summary-card strong {
+  font-size: 10px;
+}
+
+.insights-page .budget-form {
+  gap: 7px;
+  padding: 10px;
+  border-radius: 15px;
+}
+
+.insights-page .budget-list {
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.insights-page .budget-card {
+  padding: 9px;
+  border-radius: 13px;
+}
+
+.insights-page .budget-card .progress {
+  margin-top: 6px;
+}
+
+.insights-page .transaction-history-module {
+  margin-top: 6px;
+}
+
+.insights-page .transaction-history-card {
+  padding: 2px 11px;
+  border-radius: 16px;
+}
+
+.insights-page .transaction-history-row {
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.insights-page .transaction-history-copy p {
+  font-size: 11px;
+}
+
+.insights-page .transaction-history-copy small {
+  margin-top: 2px;
+  font-size: 9px;
+}
+
+.insights-page .transaction-history-amount {
+  font-size: 11px;
+}
+
+.insights-page .transaction-history-pagination {
+  padding: 7px 0 4px;
+}
+
+.due-reminder-popover {
+  width: min(440px, calc(100vw - 32px));
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  max-height: min(70vh, 480px);
+  border-radius: 18px;
+}
+
+.due-reminder-heading {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 30px;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border-bottom: 0;
+}
+
+.due-reminder-header-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(24,173,153,.14);
+  color: #18ad99;
+}
+
+.due-reminder-heading > .due-reminder-header-icon {
+  color: #18ad99;
+}
+
+.due-reminder-header-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.due-reminder-heading > div {
+  align-self: center;
+  gap: 3px;
+}
+
+.due-reminder-heading strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.due-reminder-heading > div span {
+  font-size: 9px;
+}
+
+.due-reminder-total {
+  min-width: 29px;
+  height: 29px;
+  align-self: center;
+  border-radius: 50%;
+  background: #58dfca;
+  color: #102b29 !important;
+  font-size: 12px !important;
+}
+
+.due-reminder-summary {
+  display: flex;
+  gap: 7px;
+  padding: 0 16px 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.due-reminder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(113,128,150,.13);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.due-reminder-pill strong {
+  font-size: 9px;
+}
+
+.due-reminder-pill.upcoming {
+  background: rgba(24,173,153,.14);
+  color: #18ad99;
+}
+
+.due-reminder-list {
+  max-height: min(54vh, 360px);
+  padding: 5px 12px 12px;
+}
+
+.due-reminder-group-label {
+  margin: 9px 5px 7px;
+}
+
+.top-actions .due-reminder-item {
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 9px;
+  margin-bottom: 7px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(113,128,150,.06);
+}
+
+.top-actions .due-reminder-item:hover {
+  background: rgba(24,173,153,.08);
+}
+
+.due-reminder-item-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(113,128,150,.1);
+  color: var(--muted);
+}
+
+.due-reminder-item-icon svg {
+  width: 17px !important;
+  height: 17px;
+}
+
+.due-reminder-item-copy {
+  gap: 4px;
+}
+
+.due-reminder-item-copy strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.due-reminder-item-copy small {
+  font-size: 9px;
+}
+
+.due-reminder-item-date {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(24,173,153,.13);
+  color: #18ad99;
+  font-size: 9px;
+}
+
+.due-reminder-item.overdue .due-reminder-item-icon {
+  background: rgba(216,120,161,.12);
+  color: #d878a1;
+}
+
+.due-reminder-item.overdue .due-reminder-item-date {
+  background: rgba(216,120,161,.13);
+  color: #c76391;
+}
+
+.quick-add-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.add-sheet h2 {
+  margin-bottom: 4px;
+}
+
+.quick-action-group {
+  margin-top: 15px;
+}
+
+.quick-action-group h3 {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.quick-actions {
+  gap: 8px;
+}
+
+.quick-actions-primary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.quick-actions-secondary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quick-actions button {
+  min-width: 0;
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 14px;
+  transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.quick-actions button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(24,173,153,.3);
+  box-shadow: 0 8px 18px rgba(27,88,77,.09);
+}
+
+.quick-actions button:focus-visible {
+  outline: 2px solid #18ad99;
+  outline-offset: 2px;
+}
+
+.quick-actions .glass-icon {
+  width: 33px;
+  height: 33px;
+  flex: none;
+  border-radius: 11px;
+}
+
+.quick-actions .glass-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.quick-actions button > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.quick-actions button > span:last-child strong {
+  font-size: 10px;
+}
+
+.quick-actions button > span:last-child small {
+  margin: 0;
+  font-size: 8px;
+  line-height: 1.25;
+}
+
+.quick-actions-secondary button {
+  min-height: 56px;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  padding: 9px;
+}
+
+@media (max-width: 520px) {
+  .due-reminder-popover {
+    top: max(62px, calc(env(safe-area-inset-top, 0px) + 52px));
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-width: 480px;
+    max-height: calc(100dvh - 78px);
+    margin-inline: auto;
+  }
+
+  .top-actions .due-reminder-item {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .due-reminder-item-copy { min-width: 0; }
+  .due-reminder-item-date {
+    grid-column: auto;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.delete-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 32, .48);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.delete-confirm-dialog {
+  width: min(100%, 390px);
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(246, 249, 250, .88));
+  box-shadow: 0 28px 90px rgba(13, 30, 42, .24), inset 0 1px rgba(255, 255, 255, .9);
+  color: #252a35;
+  text-align: center;
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+}
+
+.delete-confirm-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  margin: 0 auto 15px;
+  border: 1px solid rgba(211, 81, 105, .16);
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fff0f1, #ffe2e6);
+  color: #ca5265;
+  box-shadow: 0 8px 18px rgba(202, 82, 101, .12);
+}
+
+.delete-confirm-icon svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.8;
+}
+
+.delete-confirm-eyebrow {
+  margin: 0 0 7px;
+  color: #c16b78;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+
+.delete-confirm-dialog h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+
+.delete-confirm-dialog > p:not(.delete-confirm-eyebrow) {
+  margin: 9px auto 22px;
+  max-width: 290px;
+  color: #737b88;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.delete-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.delete-confirm-actions button {
+  display: flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  font-size: 11px;
+  font-weight: 750;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.delete-confirm-actions button:hover {
+  transform: translateY(-1px);
+}
+
+.delete-confirm-actions button:focus-visible {
+  outline: 2px solid #18ad99;
+  outline-offset: 3px;
+}
+
+.delete-confirm-cancel {
+  border-color: rgba(103, 115, 132, .16) !important;
+  background: rgba(255, 255, 255, .72);
+  color: #56606d;
+}
+
+.delete-confirm-cancel:hover {
+  background: #fff;
+}
+
+.delete-confirm-submit {
+  background: linear-gradient(135deg, #d65b6c, #bd3f56);
+  color: #fff;
+  box-shadow: 0 7px 15px rgba(189, 63, 86, .22);
+}
+
+.delete-confirm-submit:hover {
+  box-shadow: 0 10px 20px rgba(189, 63, 86, .3);
+}
+
+.delete-confirm-submit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dark-mode .delete-confirm-dialog {
+  border-color: rgba(255, 255, 255, .13);
+  background: linear-gradient(145deg, rgba(31, 43, 58, .97), rgba(18, 27, 38, .95));
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 255, 255, .08);
+  color: #f3f6f7;
+}
+
+.dark-mode .delete-confirm-dialog > p:not(.delete-confirm-eyebrow) {
+  color: #aab6c1;
+}
+
+.dark-mode .delete-confirm-cancel {
+  border-color: rgba(255, 255, 255, .1) !important;
+  background: rgba(255, 255, 255, .06);
+  color: #d3dce2;
+}
+
+.dark-mode .delete-confirm-cancel:hover {
+  background: rgba(255, 255, 255, .11);
+}
+
+@media (max-width: 420px) {
+  .delete-confirm-dialog {
+    padding: 23px 20px 20px;
+    border-radius: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delete-confirm-actions button {
+    transition: none;
+  }
+}

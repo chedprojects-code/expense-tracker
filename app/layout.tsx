@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import { AuthProvider } from '@/components/auth/AuthProvider'
+import { ConfirmDeleteProvider } from '@/components/ui/ConfirmDeleteProvider'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -34,7 +35,7 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} antialiased`}>
         <AuthProvider>
-          {children}
+          <ConfirmDeleteProvider>{children}</ConfirmDeleteProvider>
           {process.env.NODE_ENV === 'production' && <Analytics />}
         </AuthProvider>
       </body>

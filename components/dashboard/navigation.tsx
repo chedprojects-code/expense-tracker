@@ -156,17 +156,23 @@ export function DashboardHeader({
                     <motion.div
                       id="due-reminders-popover"
                       className="due-reminder-popover glass-panel"
-                      role="status"
+                      role="dialog"
+                      aria-label="Due reminders"
                       initial={{ opacity: 0, y: -5, scale: .98 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -5, scale: .98 }}
                     >
                       <div className="due-reminder-heading">
+                        <span className="due-reminder-header-icon"><Bell /></span>
                         <div>
-                          <strong>In-app due reminders</strong>
-                          <span>{overdueCount} overdue · {upcomingCount} due in the next 7 days</span>
+                          <strong>Due reminders</strong>
+                          <span>Next 7 days</span>
                         </div>
                         {dueReminderCount > 0 && <span className="due-reminder-total">{dueReminderCount}</span>}
+                      </div>
+                      <div className="due-reminder-summary" role="group" aria-label={`${overdueCount} overdue, ${upcomingCount} upcoming`}>
+                        <span className="due-reminder-pill overdue"><strong>{overdueCount}</strong> overdue</span>
+                        <span className="due-reminder-pill upcoming"><strong>{upcomingCount}</strong> upcoming</span>
                       </div>
                       {dueReminderItems.length === 0 ? (
                         <div className="due-reminder-empty">
@@ -299,6 +305,7 @@ export function DashboardHeader({
                     >
                       <option value="all">Any due date</option>
                       <option value="soon">Due in 7 days</option>
+                      <option value="due">Due or overdue</option>
                       <option value="overdue">Overdue</option>
                     </select>
                   </label>
@@ -385,47 +392,58 @@ export function QuickAddSheet({
     <AnimatePresence>
       {open && (
         <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-          <motion.div className="add-sheet glass-panel" initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} onClick={(e) => e.stopPropagation()}>
-            <button className="close-button" onClick={onClose}><X /></button>
-            <p className="eyebrow">QUICK ACTION</p>
-            <h2>What would you like to add?</h2>
-            <div className="quick-actions">
-              <button onClick={onIncome}>
-                <GlassIcon tone="teal"><ArrowDownLeft /></GlassIcon>
-                <span>Income<small>Money received</small></span>
-              </button>
-              <button onClick={onExpense}>
-                <GlassIcon tone="pink"><ArrowUpRight /></GlassIcon>
-                <span>Expense<small>Money spent</small></span>
-              </button>
-              <button onClick={onLender}>
-                <GlassIcon tone="teal"><HandCoins /></GlassIcon>
-                <span>Lender<small>Track who owes you</small></span>
-              </button>
-               <button onClick={onNote}>
-                <GlassIcon tone="violet"><WalletCards /></GlassIcon>
-                <span>Note<small>Plan a purchase</small></span>
-              </button>
-              <button onClick={onTransfer}>
-                <GlassIcon tone="gold"><ArrowLeftRight /></GlassIcon>
-                <span>Transfer<small>Move between accounts</small></span>
-              </button>
-             
-              <button onClick={onAccount}  style={{ padding: '.2rem' }}
->
-                <GlassIcon tone="gold"><CreditCard /></GlassIcon>
-                <span>Account<small>Add a wallet</small></span>
-              </button>
-              
-              {/* <button onClick={onFutureExpense}>
-                <GlassIcon tone="pink"><CalendarClock /></GlassIcon>
-                <span>Future Exp.<small>Plan ahead</small></span>
-              </button> */}
-              <button onClick={onVault}>
-                <GlassIcon tone="violet"><ShieldCheck /></GlassIcon>
-                <span>Vault<small>Precious savings</small></span>
-              </button>
-            </div>
+          <motion.div
+            className="add-sheet glass-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-add-title"
+            initial={{ y: 60 }}
+            animate={{ y: 0 }}
+            exit={{ y: 60 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button type="button" className="close-button" aria-label="Close quick actions" onClick={onClose}><X /></button>
+            <p className="eyebrow">QUICK ACTIONS</p>
+            <h2 id="quick-add-title">What would you like to do?</h2>
+            <p className="quick-add-description">Record activity or manage your finances.</p>
+            <section className="quick-action-group" aria-labelledby="quick-action-record">
+              <h3 id="quick-action-record">Record</h3>
+              <div className="quick-actions quick-actions-primary">
+                <button type="button" onClick={onIncome}>
+                  <GlassIcon tone="teal"><ArrowDownLeft /></GlassIcon>
+                  <span><strong>Income</strong><small>Money received</small></span>
+                </button>
+                <button type="button" onClick={onExpense}>
+                  <GlassIcon tone="pink"><ArrowUpRight /></GlassIcon>
+                  <span><strong>Expense</strong><small>Money spent</small></span>
+                </button>
+                <button type="button" onClick={onTransfer}>
+                  <GlassIcon tone="gold"><ArrowLeftRight /></GlassIcon>
+                  <span><strong>Transfer</strong><small>Move money</small></span>
+                </button>
+              </div>
+            </section>
+            <section className="quick-action-group" aria-labelledby="quick-action-manage">
+              <h3 id="quick-action-manage">Manage</h3>
+              <div className="quick-actions quick-actions-secondary">
+                <button type="button" onClick={onNote}>
+                  <GlassIcon tone="violet"><WalletCards /></GlassIcon>
+                  <span><strong>Note</strong><small>Plan a purchase</small></span>
+                </button>
+                <button type="button" onClick={onAccount}>
+                  <GlassIcon tone="gold"><CreditCard /></GlassIcon>
+                  <span><strong>Account</strong><small>Add a wallet</small></span>
+                </button>
+                <button type="button" onClick={onLender}>
+                  <GlassIcon tone="teal"><HandCoins /></GlassIcon>
+                  <span><strong>Lender</strong><small>Track a loan</small></span>
+                </button>
+                <button type="button" onClick={onVault}>
+                  <GlassIcon tone="violet"><ShieldCheck /></GlassIcon>
+                  <span><strong>Vault</strong><small>Save securely</small></span>
+                </button>
+              </div>
+            </section>
           </motion.div>
         </motion.div>
       )}

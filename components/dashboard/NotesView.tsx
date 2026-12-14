@@ -2,7 +2,7 @@
 
 import { AlarmClock, ShoppingCart, StickyNote, WalletCards } from 'lucide-react'
 import { type BuyListItem, type Note, type PlainNote } from '@/lib/supabase/db'
-import { getNoteDueStatus, matchesNoteSearchFilters, type NoteSearchFilters } from '@/lib/notes-utils'
+import { DEFAULT_NOTE_SEARCH_FILTERS, getNoteDueStatus, matchesNoteSearchFilters, type NoteSearchFilters } from '@/lib/notes-utils'
 import { SectionTitle } from './ui'
 import { BuyListContent } from './BuyListContent'
 import { FinancialNotes } from './FinancialNotes'
@@ -74,32 +74,36 @@ export function NotesView({
   const activeDueNotes = [...notes.filter((note) => !note.archived), ...plainNotes.filter((note) => !note.archived)]
   const overdueCount = activeDueNotes.filter((note) => getNoteDueStatus(note.due_date) === 'overdue').length
   const upcomingCount = activeDueNotes.filter((note) => ['today', 'soon'].includes(getNoteDueStatus(note.due_date))).length
-  const reminderFilter = overdueCount ? 'overdue' : 'soon'
   const hasFinancialReminder = notes.some((note) => !note.archived && (
-    reminderFilter === 'overdue'
-      ? getNoteDueStatus(note.due_date) === 'overdue'
-      : ['today', 'soon'].includes(getNoteDueStatus(note.due_date))
+    ['overdue', 'today', 'soon'].includes(getNoteDueStatus(note.due_date))
   ))
+  const dueReviewActive = noteSearchFilters.due === 'due'
   const emptyMessage = notesInTab.length > 0 ? 'No notes match these filters.' : undefined
 
   return (
     <section className="notes-page">
       <SectionTitle eyebrow="NOTES" title="" />
       {(overdueCount > 0 || upcomingCount > 0) && (
-        <div className="notes-reminder-banner" role="status">
+        <div className="notes-reminder-banner" role="group" aria-label="Note due reminders">
           <AlarmClock />
           <div>
             <strong>In-app due reminders</strong>
             <span>{overdueCount} overdue · {upcomingCount} due in the next 7 days</span>
           </div>
-          <button type="button" onClick={() => {
-            onNoteSearchFiltersChange({
-              ...noteSearchFilters,
-              status: 'active',
-              due: reminderFilter,
-            })
-            onTabChange(hasFinancialReminder ? 'financial' : 'plain')
-          }}>Review</button>
+          <button
+            type="button"
+            aria-pressed={dueReviewActive}
+            onClick={() => {
+              if (dueReviewActive) {
+                onNoteSearchFiltersChange(DEFAULT_NOTE_SEARCH_FILTERS)
+                return
+              }
+              onNoteSearchFiltersChange({ ...DEFAULT_NOTE_SEARCH_FILTERS, due: 'due' })
+              if (tab === 'buylist') onTabChange(hasFinancialReminder ? 'financial' : 'plain')
+            }}
+          >
+            {dueReviewActive ? 'Show all notes' : 'Review due'}
+          </button>
         </div>
       )}
 
