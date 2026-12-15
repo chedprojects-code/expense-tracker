@@ -58,7 +58,7 @@ export default function Page() {
     hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount, hideVaultDetails, setHideVaultDetails,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
-    excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
+    excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender, isDebtExcluded, toggleExcludeDebt, includedDebtTotal,
     hiddenLenders, hiddenLendersTotal,
     futureExpenses, totalFutureExpenses,
     showFutureExpenseDialog, futureExpenseDraft, setFutureExpenseDraft, editingFutureExpense,
@@ -362,6 +362,9 @@ export default function Page() {
                     onEditDebt={openDebt}
                     onDeleteDebt={removeDebt}
                     onMarkDebtPaid={markDebtPaid}
+                    isDebtExcluded={isDebtExcluded}
+                    onToggleExcludeDebt={toggleExcludeDebt}
+                    includedDebtTotal={includedDebtTotal}
                   />
 
                     <RecurringPayments

@@ -27,6 +27,9 @@ interface Props {
   onEditDebt: (d: Debt) => void
   onDeleteDebt: (id: string) => void
   onMarkDebtPaid: (id: string) => void
+  isDebtExcluded: (id: string) => boolean
+  onToggleExcludeDebt: (id: string) => void
+  includedDebtTotal: number
 }
 
 export function LenderDebtSwiper(props: Props) {
@@ -138,7 +141,7 @@ export function LenderDebtSwiper(props: Props) {
                     <div className="glass-panel lenders-list">
                       <div className="lenders-total">
                         <span className="eyebrow">TOTAL I OWE</span>
-                        <strong style={{ color: '#d878a1' }}>{props.hideLenderAmounts ? '••••' : fmt(props.debts.reduce((s, d) => s + d.amount, 0))}</strong>
+                        <strong style={{ color: '#d878a1' }}>{props.hideLenderAmounts ? '••••' : fmt(props.includedDebtTotal)}</strong>
                       </div>
                       {props.debts.map((debt) => (
                         <motion.div layout key={debt.id} className="lender-row lender-debt-row" id={`search-result-debt-${debt.id}`}>
@@ -147,11 +150,14 @@ export function LenderDebtSwiper(props: Props) {
                             <p>{debt.name}</p>
                             <small>Since {parseLocalDate(debt.date_owed).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}{debt.note ? ` · ${debt.note}` : ''} · {props.accounts.find((a) => a.id === debt.account_id)?.name ?? 'no account'}</small>
                           </div>
-                          <strong className="lender-amount" style={{ color: '#d878a1' }}>
+                          <strong className="lender-amount" style={{ color: props.isDebtExcluded(debt.id) ? '#d94f55' : '#d878a1' }}>
                             {props.hideLenderAmounts ? '••••' : fmt(debt.amount)}
                           </strong>
                           <div className="lender-actions">
                             <button className="lender-repay-button" style={{ background: 'rgba(216,120,161,.12)', color: '#d878a1', border: '1px solid rgba(216,120,161,.25)' }} onClick={() => props.onMarkDebtPaid(debt.id)}>Paid</button>
+                            <button onClick={() => props.onToggleExcludeDebt(debt.id)} title={props.isDebtExcluded(debt.id) ? 'Include in totals' : 'Exclude from totals'} aria-label={`${props.isDebtExcluded(debt.id) ? 'Include' : 'Exclude'} ${debt.name} from totals`}>
+                              {props.isDebtExcluded(debt.id) ? <CirclePlus style={{ width: 12, color: '#18ad99' }} /> : <CircleMinus style={{ width: 12, color: 'var(--muted)' }} />}
+                            </button>
                             <button onClick={() => props.onEditDebt(debt)}><Pencil style={{ width: 11 }} /></button>
                             <button onClick={() => props.onDeleteDebt(debt.id)}><Trash2 style={{ width: 11 }} /></button>
                           </div>

@@ -72,6 +72,7 @@ export function useExpenseData() {
   const [collapsed, setCollapsed] = useLocalStorage<Record<string, boolean>>('pref:collapsed', {})
   const [excludedAccounts, setExcludedAccounts] = useLocalStorage<string[]>('pref:excludedAccounts', [])
   const [excludedLenders, setExcludedLenders] = useLocalStorage<string[]>('pref:excludedLenders', [])
+  const [excludedDebts, setExcludedDebts] = useLocalStorage<string[]>('pref:excludedDebts', [])
   const [hiddenLenders, setHiddenLenders] = useLocalStorage<string[]>('pref:hiddenLenders', [])
 
   const persistPreferences = useCallback(async (preferences: DashboardPreferences) => {
@@ -176,6 +177,14 @@ export function useExpenseData() {
     setHiddenLenders(toggle)
     announceSuccess(shouldInclude ? 'Lender included in totals.' : 'Lender excluded from totals.')
   }, [excludedLenders, hiddenLenders, setExcludedLenders, setHiddenLenders, announceSuccess])
+
+  const toggleExcludeDebt = useCallback((id: string) => {
+    const shouldInclude = excludedDebts.includes(id)
+    setExcludedDebts((prev) =>
+      shouldInclude ? prev.filter((debtId) => debtId !== id) : [...prev, id]
+    )
+    announceSuccess(shouldInclude ? 'Debt included in totals.' : 'Debt excluded from totals.')
+  }, [excludedDebts, setExcludedDebts, announceSuccess])
 
   // ── UI state ────────────────────────────────────────────────────────────────
   const [active, setActive] = useLocalStorage('pref:activeTab', 'Home')
@@ -396,9 +405,12 @@ export function useExpenseData() {
   const hiddenVaultTotal = vaultAccounts.filter((a) => a.vault_hidden).reduce((sum, a) => sum + a.balance, 0)
   const isLenderExcluded = (id: string) => excludedLenders.includes(id) || hiddenLenders.includes(id)
   const hiddenLendersTotal = lenders.filter((l) => isLenderExcluded(l.id)).reduce((sum, l) => sum + l.amount, 0)
-  const netWorth = accounts.reduce((sum, a) => sum + a.balance, 0) + totalLent - totalDebt - hiddenVaultTotal - hiddenLendersTotal
+  const isDebtExcluded = (id: string) => excludedDebts.includes(id)
+  const excludedDebtsTotal = debts.filter((debt) => isDebtExcluded(debt.id)).reduce((sum, debt) => sum + debt.amount, 0)
+  const includedDebtTotal = totalDebt - excludedDebtsTotal
+  const netWorth = accounts.reduce((sum, a) => sum + a.balance, 0) + totalLent - includedDebtTotal - hiddenVaultTotal - hiddenLendersTotal
   const spendableLent = lenders.filter((lender) => !isLenderExcluded(lender.id)).reduce((sum, lender) => sum + lender.amount, 0)
-  const spendableWorth = accounts.filter((a) => !excludedAccounts.includes(a.id) && !(a.is_vault && a.vault_hidden)).reduce((sum, a) => sum + a.balance, 0) + spendableLent - totalDebt
+  const spendableWorth = accounts.filter((a) => !excludedAccounts.includes(a.id) && !(a.is_vault && a.vault_hidden)).reduce((sum, a) => sum + a.balance, 0) + spendableLent - includedDebtTotal
   const netAfterFuture = netWorth - totalFutureExpenses
   const spendableAfterFuture = spendableWorth - totalFutureExpenses
   const goalPercent = goal ? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100)) : 0
@@ -1373,8 +1385,9 @@ export function useExpenseData() {
     preferredAccountId,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
-    excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender,
+    excludedAccounts, toggleExcludeAccount, excludedLenders, toggleExcludeLender, excludedDebts, toggleExcludeDebt,
     hiddenLenders, hiddenLendersTotal,
+    isDebtExcluded, includedDebtTotal,
     // lenders
     lenders, totalLent,
     showLenderDialog, lenderDraft, setLenderDraft, editingLender,

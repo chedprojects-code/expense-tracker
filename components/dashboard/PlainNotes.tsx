@@ -132,22 +132,20 @@ export function PlainNotes({
       setDraftImageFiles(draft.imageFiles)
       setDraftAttachmentPaths(draft.attachmentPaths ?? [])
       setDraftAttachmentFiles(draft.attachmentFiles ?? [])
-      setImageRecoveryStatus('Your selected files were restored from this device. Save the note to finish uploading.')
+      const hasSelectedFiles = draft.imageFiles.length > 0 || (draft.attachmentFiles?.length ?? 0) > 0
+      setImageRecoveryStatus(hasSelectedFiles
+        ? 'Your note and selected files were restored from this device. Save the note to finish uploading.'
+        : 'Your note draft was restored. If the file picker was interrupted, choose the file again.')
       setShowDialog(true)
     }).catch((error) => {
       console.error('[restorePlainNoteImageDraft]', error)
-      if (active) setImageError('Could not restore the photos saved on this device.')
+      if (active) setImageError('Could not restore the note draft saved on this device.')
     })
     return () => { active = false }
   }, [userId])
 
   useEffect(() => {
     if (!showDialog || saving) return
-    if (draftImageFiles.length === 0 && draftAttachmentFiles.length === 0) {
-      setImageRecoveryStatus('')
-      clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
-      return
-    }
     const timeout = setTimeout(() => {
       savePlainNoteImageDraft({
         userId,
@@ -161,7 +159,9 @@ export function PlainNotes({
         attachmentPaths: draftAttachmentPaths,
         attachmentFiles: draftAttachmentFiles,
         savedAt: Date.now(),
-      }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
+      }).then(() => setImageRecoveryStatus(draftImageFiles.length > 0 || draftAttachmentFiles.length > 0
+        ? 'Your note and selected files are saved on this device until you finish or cancel.'
+        : 'Your note draft is saved on this device until you finish or cancel.'))
         .catch((error) => {
           console.error('[savePlainNoteImageDraft]', error)
           setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
@@ -257,6 +257,19 @@ export function PlainNotes({
       setSaving(false)
     }
   }
+  const saveRecoveryDraft = (imageFiles = draftImageFiles, attachmentFiles = draftAttachmentFiles) => savePlainNoteImageDraft({
+    userId,
+    editingId: editing?.id ?? null,
+    title: draftTitle,
+    body: draftBody,
+    tags: draftTags,
+    dueDate: draftDueDate,
+    imagePaths: draftImagePaths,
+    imageFiles,
+    attachmentPaths: draftAttachmentPaths,
+    attachmentFiles,
+    savedAt: Date.now(),
+  })
   const selectImages = (files: FileList | File[] | null) => {
     if (!files) return
     const selected = Array.from(files)
@@ -265,19 +278,7 @@ export function PlainNotes({
     const nextFiles = [...draftImageFiles, ...valid]
     setDraftImageFiles(nextFiles)
     if (valid.length > 0) {
-      savePlainNoteImageDraft({
-        userId,
-        editingId: editing?.id ?? null,
-        title: draftTitle,
-        body: draftBody,
-        tags: draftTags,
-        dueDate: draftDueDate,
-        imagePaths: draftImagePaths,
-        imageFiles: nextFiles,
-        attachmentPaths: draftAttachmentPaths,
-        attachmentFiles: draftAttachmentFiles,
-        savedAt: Date.now(),
-      }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
+      saveRecoveryDraft(nextFiles).then(() => setImageRecoveryStatus('Your note and selected files are saved on this device until you finish or cancel.'))
         .catch((error) => {
           console.error('[savePlainNoteImageDraft]', error)
           setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
@@ -292,19 +293,7 @@ export function PlainNotes({
     const nextFiles = [...draftAttachmentFiles, ...valid]
     setDraftAttachmentFiles(nextFiles)
     if (valid.length > 0) {
-      savePlainNoteImageDraft({
-        userId,
-        editingId: editing?.id ?? null,
-        title: draftTitle,
-        body: draftBody,
-        tags: draftTags,
-        dueDate: draftDueDate,
-        imagePaths: draftImagePaths,
-        imageFiles: draftImageFiles,
-        attachmentPaths: draftAttachmentPaths,
-        attachmentFiles: nextFiles,
-        savedAt: Date.now(),
-      }).then(() => setImageRecoveryStatus('Selected files are saved on this device until you finish or cancel.'))
+      saveRecoveryDraft(draftImageFiles, nextFiles).then(() => setImageRecoveryStatus('Your note and selected files are saved on this device until you finish or cancel.'))
         .catch((error) => {
           console.error('[savePlainNoteAttachmentDraft]', error)
           setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
@@ -827,10 +816,23 @@ export function PlainNotes({
                     <Upload />
                     <strong>Drop files here or browse</strong>
                     <span>Photos, PDFs, documents and more, up to 10 MB each</span>
-                    <input className="plain-note-upload-input" aria-label="Choose file attachments" type="file" multiple onChange={(event) => {
-                      if (event.target.files) selectAttachments(event.target.files)
-                      event.target.value = ''
-                    }} />
+                    <input
+                      className="plain-note-upload-input"
+                      aria-label="Choose file attachments"
+                      type="file"
+                      multiple
+                      onClick={() => {
+                        saveRecoveryDraft().then(() => setImageRecoveryStatus('Your note draft is saved on this device.'))
+                          .catch((error) => {
+                            console.error('[savePlainNoteAttachmentDraft]', error)
+                            setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
+                          })
+                      }}
+                      onChange={(event) => {
+                        if (event.target.files) selectAttachments(event.target.files)
+                        event.target.value = ''
+                      }}
+                    />
                   </label>
                   {renderAttachments(editing?.id ?? '', draftAttachmentPaths, true)}
                 </section>
