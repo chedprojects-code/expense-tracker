@@ -80,6 +80,7 @@ export type PlainNote = {
   pinned: boolean
   archived: boolean
   image_paths: string[]
+  attachment_paths: string[]
 }
 
 export type SavingsGoal = {
@@ -413,9 +414,50 @@ export async function deletePlainNoteImage(path: string): Promise<void> {
   throwOnSupabaseError(error)
 }
 
+export async function uploadPlainNoteAttachment(userId: string, noteId: string, file: File): Promise<string> {
+  const supabase = createClient()
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'attachment'
+  const path = `${userId}/${noteId}/${crypto.randomUUID()}-${safeName}`
+  const { error } = await supabase.storage.from('plain-note-files').upload(path, file, {
+    contentType: file.type || 'application/octet-stream',
+    upsert: false,
+  })
+  throwOnSupabaseError(error)
+  return path
+}
+
+export async function getPlainNoteAttachmentUrl(path: string): Promise<string> {
+  const supabase = createClient()
+  const { data, error } = await supabase.storage.from('plain-note-files').createSignedUrl(path, 3600)
+  throwOnSupabaseError(error)
+  if (!data) throw new Error('Could not create a temporary link for this attachment.')
+  return data.signedUrl
+}
+
+export async function downloadPlainNoteAttachment(path: string): Promise<Blob> {
+  const supabase = createClient()
+  const { data, error } = await supabase.storage.from('plain-note-files').download(path)
+  throwOnSupabaseError(error)
+  if (!data) throw new Error('Could not download this attachment.')
+  return data
+}
+
+export async function deletePlainNoteAttachment(path: string): Promise<void> {
+  const supabase = createClient()
+  const { error } = await supabase.storage.from('plain-note-files').remove([path])
+  throwOnSupabaseError(error)
+}
+
 export async function updatePlainNoteImagePaths(id: string, image_paths: string[]): Promise<PlainNote> {
   const supabase = createClient()
   const { data, error } = await supabase.from('plain_notes').update({ image_paths }).eq('id', id).select().single()
+  throwOnSupabaseError(error)
+  return data
+}
+
+export async function updatePlainNoteAttachmentPaths(id: string, attachment_paths: string[]): Promise<PlainNote> {
+  const supabase = createClient()
+  const { data, error } = await supabase.from('plain_notes').update({ attachment_paths }).eq('id', id).select().single()
   throwOnSupabaseError(error)
   return data
 }
@@ -429,12 +471,16 @@ export async function updatePlainNoteFlags(id: string, updates: { pinned?: boole
 
 export async function deletePlainNote(id: string) {
   const supabase = createClient()
-  const { data: note, error: readError } = await supabase.from('plain_notes').select('image_paths').eq('id', id).maybeSingle()
+  const { data: note, error: readError } = await supabase.from('plain_notes').select('image_paths, attachment_paths').eq('id', id).maybeSingle()
   throwOnSupabaseError(readError)
   const { error } = await supabase.from('plain_notes').delete().eq('id', id)
   throwOnSupabaseError(error)
   if (note?.image_paths?.length) {
     const { error: storageError } = await supabase.storage.from('plain-note-images').remove(note.image_paths)
+    throwOnSupabaseError(storageError)
+  }
+  if (note?.attachment_paths?.length) {
+    const { error: storageError } = await supabase.storage.from('plain-note-files').remove(note.attachment_paths)
     throwOnSupabaseError(storageError)
   }
 }

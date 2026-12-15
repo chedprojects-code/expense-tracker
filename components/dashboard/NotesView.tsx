@@ -20,6 +20,7 @@ export function NotesView({
   onSavePlainNote,
   onDeletePlainNote,
   onDeletePlainNoteImage,
+  onDeletePlainNoteAttachment,
   onReorderPlainNotes,
   onSetPlainNoteFlags,
   buyListItems,
@@ -43,9 +44,10 @@ export function NotesView({
   onSetFinancialNoteFlags: (id: string, updates: { pinned?: boolean; archived?: boolean }) => void
   plainNotes: PlainNote[]
   userId: string
-  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
+  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[], attachmentPaths: string[], attachmentFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
   onDeletePlainNoteImage: (noteId: string, path: string) => Promise<void>
+  onDeletePlainNoteAttachment: (noteId: string, path: string) => Promise<void>
   onReorderPlainNotes: (reordered: PlainNote[]) => void
   onSetPlainNoteFlags: (id: string, updates: { pinned?: boolean; archived?: boolean }) => void
   buyListItems: BuyListItem[]
@@ -144,6 +146,7 @@ export function NotesView({
           onSavePlainNote={onSavePlainNote}
           onDeletePlainNote={onDeletePlainNote}
           onDeletePlainNoteImage={onDeletePlainNoteImage}
+          onDeletePlainNoteAttachment={onDeletePlainNoteAttachment}
           onReorder={(reordered) => onReorderPlainNotes(mergeVisibleOrder(reordered, plainNotes))}
           onTogglePinned={(id, pinned) => onSetPlainNoteFlags(id, { pinned })}
           onToggleArchived={(id, archived) => onSetPlainNoteFlags(id, { archived })}

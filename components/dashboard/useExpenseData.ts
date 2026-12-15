@@ -12,6 +12,7 @@ import {
   getFutureExpenses, upsertFutureExpense, deleteFutureExpense, settleFutureExpense,
   getPlainNotes, upsertPlainNote, deletePlainNote, updatePlainNoteFlags,
   uploadPlainNoteImage, deletePlainNoteImage as deletePlainNoteImageDb, updatePlainNoteImagePaths,
+  uploadPlainNoteAttachment, deletePlainNoteAttachment as deletePlainNoteAttachmentDb, updatePlainNoteAttachmentPaths,
   getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, unpurchaseBuyListItem,
   getRecurringTransactions, upsertRecurringTransaction, deleteRecurringTransaction, recordRecurringTransaction,
   getMonthlyBudgets, upsertMonthlyBudget, deleteMonthlyBudget,
@@ -1130,6 +1131,8 @@ export function useExpenseData() {
     dueDate: string | null,
     imagePaths: string[],
     imageFiles: File[],
+    attachmentPaths: string[],
+    attachmentFiles: File[],
   ) => {
     if (!user) return
     const noteId = id ?? generateId()
@@ -1146,12 +1149,19 @@ export function useExpenseData() {
       pinned: existing?.pinned ?? false,
       archived: existing?.archived ?? false,
       image_paths: imagePaths,
+      attachment_paths: attachmentPaths,
     }
     try {
       const uploadedPaths: string[] = []
+      const uploadedAttachmentPaths: string[] = []
       try {
         for (const file of imageFiles) uploadedPaths.push(await uploadPlainNoteImage(user.id, noteId, file))
-        const saved = await upsertPlainNote({ ...noteData, image_paths: [...imagePaths, ...uploadedPaths] })
+        for (const file of attachmentFiles) uploadedAttachmentPaths.push(await uploadPlainNoteAttachment(user.id, noteId, file))
+        const saved = await upsertPlainNote({
+          ...noteData,
+          image_paths: [...imagePaths, ...uploadedPaths],
+          attachment_paths: [...attachmentPaths, ...uploadedAttachmentPaths],
+        })
         setPlainNotes((prev) =>
           id ? prev.map((x) => x.id === saved.id ? saved : x) : [...prev, saved]
         )
@@ -1164,6 +1174,13 @@ export function useExpenseData() {
             console.error('[savePlainNote.cleanupImages]', cleanupError)
           }
         }
+        if (uploadedAttachmentPaths.length) {
+          try {
+            for (const path of uploadedAttachmentPaths) await deletePlainNoteAttachmentDb(path)
+          } catch (cleanupError) {
+            console.error('[savePlainNote.cleanupAttachments]', cleanupError)
+          }
+        }
         throw uploadError
       }
     } catch (err) {
@@ -1172,6 +1189,21 @@ export function useExpenseData() {
       throw err
     }
   }, [user, plainNotes, announceSuccess])
+
+  const removePlainNoteAttachment = useCallback(async (noteId: string, path: string) => {
+    try {
+      const note = plainNotes.find((item) => item.id === noteId)
+      if (!note) throw new Error('The note for this attachment could not be found.')
+      await deletePlainNoteAttachmentDb(path)
+      const saved = await updatePlainNoteAttachmentPaths(noteId, (note.attachment_paths ?? []).filter((attachmentPath) => attachmentPath !== path))
+      setPlainNotes((prev) => prev.map((item) => item.id === saved.id ? saved : item))
+      announceSuccess('Attachment deleted.')
+    } catch (err) {
+      console.error('[removePlainNoteAttachment]', err)
+      setActionError('Could not delete this attachment. Please try again.')
+      throw err
+    }
+  }, [plainNotes, announceSuccess])
 
   const removePlainNoteImage = useCallback(async (noteId: string, path: string) => {
     try {
@@ -1358,7 +1390,7 @@ export function useExpenseData() {
     openFutureExpense, closeFutureExpense, saveFutureExpense, removeFutureExpense,
     futureExpenseToPay, setFutureExpenseToPay, settleFutureExpenseAction,
     // plain notes
-    plainNotes, savePlainNote, removePlainNote, removePlainNoteImage, reorderPlainNotes, setPlainNoteFlags,
+    plainNotes, savePlainNote, removePlainNote, removePlainNoteImage, removePlainNoteAttachment, reorderPlainNotes, setPlainNoteFlags,
     // buy list
     buyListItems, addBuyListItem, toggleBuyListItem, editBuyListItem, removeBuyListItem, reorderBuyListItems,
     purchaseItem, setPurchaseItem, saveBuyListPurchase,

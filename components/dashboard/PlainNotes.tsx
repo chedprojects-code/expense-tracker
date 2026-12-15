@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Calendar, ChevronLeft, ChevronRight, Download, Eye, FileText, GripVertical, ImagePlus, ListOrdered, Pencil, Pin, Plus, Save, StickyNote, Trash2, X } from 'lucide-react'
-import { downloadPlainNoteImage, getPlainNoteImageUrl, type PlainNote } from '@/lib/supabase/db'
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Bold, Calendar, ChevronLeft, ChevronRight, Download, Eye, FileText, GripVertical, ImagePlus, Italic, List, ListOrdered, Paperclip, Pencil, Pin, Plus, Save, StickyNote, Trash2, Upload, X } from 'lucide-react'
+import { downloadPlainNoteAttachment, downloadPlainNoteImage, getPlainNoteAttachmentUrl, getPlainNoteImageUrl, type PlainNote } from '@/lib/supabase/db'
 import { clearPlainNoteImageDraft, getPlainNoteImageDraft, savePlainNoteImageDraft } from '@/lib/plain-note-image-drafts'
 import { getNoteDueLabel, getNoteDueStatus, parseNoteTags } from '@/lib/notes-utils'
 import { GlassIcon } from './ui'
@@ -12,24 +12,44 @@ import { CopyToClipboardButton } from './CopyToClipboardButton'
 import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 
 type PreviewPhoto = { src: string; title: string; revoke: boolean; path?: string }
+type PreviewAttachment = { src: string; title: string; mimeType: string; revoke: boolean }
+
+function renderInlineText(text: string, keyPrefix: string): React.ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
+    if (part.startsWith('*') && part.endsWith('*')) return <em key={`${keyPrefix}-${index}`}>{part.slice(1, -1)}</em>
+    return part
+  })
+}
+
+function getNoteExcerpt(body: string): string {
+  return body
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/^\s*(?:\d+[.)]|[-*])\s+/gm, '')
+}
 
 function renderNoteBody(body: string) {
   const lines = body.split(/\r?\n/)
   const content: React.ReactNode[] = []
   for (let index = 0; index < lines.length;) {
     const numbered = lines[index].match(/^\s*(\d+)[.)]\s+(.+)$/)
-    if (numbered) {
-      const start = Number(numbered[1])
-      const items: string[] = []
+    const bulleted = lines[index].match(/^\s*[-*]\s+(.+)$/)
+    if (numbered || bulleted) {
+      const start = Number(numbered?.[1] ?? 1)
+      const items: Array<{ text: string; key: number }> = []
       while (index < lines.length) {
         const item = lines[index].match(/^\s*\d+[.)]\s+(.+)$/)
-        if (!item) break
-        items.push(item[1])
+        const bullet = lines[index].match(/^\s*[-*]\s+(.+)$/)
+        const text = numbered ? item?.[1] : bullet?.[1]
+        if (!text) break
+        items.push({ text, key: index })
         index += 1
       }
-      content.push(<ol key={`list-${index}`} start={start}>{items.map((item, itemIndex) => <li key={`${index}-${itemIndex}`}>{item}</li>)}</ol>)
+      const ListTag = numbered ? 'ol' : 'ul'
+      content.push(<ListTag key={`list-${index}`} start={numbered ? start : undefined}>{items.map((item) => <li key={item.key}>{renderInlineText(item.text, `item-${item.key}`)}</li>)}</ListTag>)
     } else {
-      content.push(<p key={`line-${index}`}>{lines[index] || '\u00a0'}</p>)
+      content.push(<p key={`line-${index}`}>{lines[index] ? renderInlineText(lines[index], `line-${index}`) : '\u00a0'}</p>)
       index += 1
     }
   }
@@ -43,6 +63,7 @@ export function PlainNotes({
   onSavePlainNote,
   onDeletePlainNote,
   onDeletePlainNoteImage,
+  onDeletePlainNoteAttachment,
   onReorder,
   onTogglePinned,
   onToggleArchived,
@@ -51,9 +72,10 @@ export function PlainNotes({
   userId: string
   allPlainNotes: PlainNote[]
   plainNotes: PlainNote[]
-  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[]) => Promise<void>
+  onSavePlainNote: (id: string | null, title: string, body: string, tags: string[], dueDate: string | null, imagePaths: string[], imageFiles: File[], attachmentPaths: string[], attachmentFiles: File[]) => Promise<void>
   onDeletePlainNote: (id: string) => Promise<void>
   onDeletePlainNoteImage: (noteId: string, path: string) => Promise<void>
+  onDeletePlainNoteAttachment: (noteId: string, path: string) => Promise<void>
   onReorder: (reordered: PlainNote[]) => void
   onTogglePinned: (id: string, pinned: boolean) => void
   onToggleArchived: (id: string, archived: boolean) => void
@@ -67,15 +89,22 @@ export function PlainNotes({
   const [draftDueDate, setDraftDueDate] = useState('')
   const [draftImagePaths, setDraftImagePaths] = useState<string[]>([])
   const [draftImageFiles, setDraftImageFiles] = useState<File[]>([])
+  const [draftAttachmentPaths, setDraftAttachmentPaths] = useState<string[]>([])
+  const [draftAttachmentFiles, setDraftAttachmentFiles] = useState<File[]>([])
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
+  const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({})
   const [imageError, setImageError] = useState('')
   const [imageRecoveryStatus, setImageRecoveryStatus] = useState('')
   const [imagePreview, setImagePreview] = useState<{ photos: PreviewPhoto[]; index: number } | null>(null)
+  const [attachmentPreview, setAttachmentPreview] = useState<PreviewAttachment | null>(null)
+  const [draggingFiles, setDraggingFiles] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [viewing, setViewing] = useState<PlainNote | null>(null)
   const confirmDelete = useConfirmDelete()
   const bodyInput = useRef<HTMLTextAreaElement>(null)
+  const attachmentInput = useRef<HTMLInputElement>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
   const previewPhotos = imagePreview?.photos
   const plainNotesRef = useRef(allPlainNotes)
   plainNotesRef.current = allPlainNotes
@@ -102,7 +131,9 @@ export function PlainNotes({
       setDraftDueDate(draft.dueDate)
       setDraftImagePaths(draft.imagePaths)
       setDraftImageFiles(draft.imageFiles)
-      setImageRecoveryStatus('Your selected photos were restored from this device. Save the note to finish uploading.')
+      setDraftAttachmentPaths(draft.attachmentPaths ?? [])
+      setDraftAttachmentFiles(draft.attachmentFiles ?? [])
+      setImageRecoveryStatus('Your selected files were restored from this device. Save the note to finish uploading.')
       setShowDialog(true)
     }).catch((error) => {
       console.error('[restorePlainNoteImageDraft]', error)
@@ -113,7 +144,7 @@ export function PlainNotes({
 
   useEffect(() => {
     if (!showDialog || saving) return
-    if (draftImageFiles.length === 0) {
+    if (draftImageFiles.length === 0 && draftAttachmentFiles.length === 0) {
       setImageRecoveryStatus('')
       clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
       return
@@ -128,6 +159,8 @@ export function PlainNotes({
         dueDate: draftDueDate,
         imagePaths: draftImagePaths,
         imageFiles: draftImageFiles,
+        attachmentPaths: draftAttachmentPaths,
+        attachmentFiles: draftAttachmentFiles,
         savedAt: Date.now(),
       }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
         .catch((error) => {
@@ -136,7 +169,7 @@ export function PlainNotes({
         })
     }, 350)
     return () => clearTimeout(timeout)
-  }, [userId, showDialog, saving, editing, draftTitle, draftBody, draftTags, draftDueDate, draftImagePaths, draftImageFiles])
+  }, [userId, showDialog, saving, editing, draftTitle, draftBody, draftTags, draftDueDate, draftImagePaths, draftImageFiles, draftAttachmentPaths, draftAttachmentFiles])
 
   useEffect(() => {
     if (!previewPhotos) return
@@ -145,8 +178,13 @@ export function PlainNotes({
   }, [previewPhotos])
 
   useEffect(() => {
+    if (attachmentPreview?.revoke) return () => URL.revokeObjectURL(attachmentPreview.src)
+  }, [attachmentPreview])
+
+  useEffect(() => {
     let active = true
     const paths = [...new Set(allPlainNotes.flatMap((note) => note.image_paths ?? []))]
+    const attachmentPaths = [...new Set(allPlainNotes.flatMap((note) => note.attachment_paths ?? []))]
     Promise.all(paths.map(async (path) => {
       try {
         return [path, await getPlainNoteImageUrl(path)] as const
@@ -159,6 +197,18 @@ export function PlainNotes({
       setImageUrls(Object.fromEntries(results.filter((result): result is readonly [string, string] => result !== null)))
       if (results.some((result) => result === null)) setImageError('Some note photos could not be loaded.')
     })
+    Promise.all(attachmentPaths.map(async (path) => {
+      try {
+        return [path, await getPlainNoteAttachmentUrl(path)] as const
+      } catch (error) {
+        console.error('[getPlainNoteAttachmentUrl]', error)
+        return null
+      }
+    })).then((results) => {
+      if (!active) return
+      setAttachmentUrls(Object.fromEntries(results.filter((result): result is readonly [string, string] => result !== null)))
+      if (results.some((result) => result === null)) setImageError('Some note attachments could not be loaded.')
+    })
     return () => { active = false }
   }, [allPlainNotes])
 
@@ -170,6 +220,8 @@ export function PlainNotes({
     setDraftDueDate('')
     setDraftImagePaths([])
     setDraftImageFiles([])
+    setDraftAttachmentPaths([])
+    setDraftAttachmentFiles([])
     setImageError('')
     setImageRecoveryStatus('')
     clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
@@ -183,6 +235,8 @@ export function PlainNotes({
     setDraftDueDate(note.due_date ?? '')
     setDraftImagePaths(note.image_paths ?? [])
     setDraftImageFiles([])
+    setDraftAttachmentPaths(note.attachment_paths ?? [])
+    setDraftAttachmentFiles([])
     setImageError('')
     setImageRecoveryStatus('')
     setShowDialog(true)
@@ -192,18 +246,19 @@ export function PlainNotes({
     setSaving(true)
     setImageError('')
     try {
-      await onSavePlainNote(editing?.id ?? null, draftTitle, draftBody, parseNoteTags(draftTags), draftDueDate || null, draftImagePaths, draftImageFiles)
+      await onSavePlainNote(editing?.id ?? null, draftTitle, draftBody, parseNoteTags(draftTags), draftDueDate || null, draftImagePaths, draftImageFiles, draftAttachmentPaths, draftAttachmentFiles)
       clearPlainNoteImageDraft(userId).catch((error) => console.error('[clearPlainNoteImageDraft]', error))
       setShowDialog(false)
       setDraftImageFiles([])
+      setDraftAttachmentFiles([])
       setImageRecoveryStatus('')
     } catch {
-      setImageError('Your note or photos could not be saved. Please try again.')
+      setImageError('Your note and attachments could not be saved. Please try again.')
     } finally {
       setSaving(false)
     }
   }
-  const selectImages = (files: FileList | null) => {
+  const selectImages = (files: FileList | File[] | null) => {
     if (!files) return
     const selected = Array.from(files)
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
@@ -220,6 +275,8 @@ export function PlainNotes({
         dueDate: draftDueDate,
         imagePaths: draftImagePaths,
         imageFiles: nextFiles,
+        attachmentPaths: draftAttachmentPaths,
+        attachmentFiles: draftAttachmentFiles,
         savedAt: Date.now(),
       }).then(() => setImageRecoveryStatus('Photos are saved on this device until you finish or cancel.'))
         .catch((error) => {
@@ -228,6 +285,71 @@ export function PlainNotes({
         })
     }
     setImageError(valid.length === selected.length ? '' : 'Choose JPEG, PNG, or WebP photos up to 5 MB each.')
+  }
+  const selectAttachments = (files: FileList | File[]) => {
+    const selected = Array.from(files)
+    if (!selected.length) return
+    const valid = selected.filter((file) => file.size <= 10 * 1024 * 1024)
+    const nextFiles = [...draftAttachmentFiles, ...valid]
+    setDraftAttachmentFiles(nextFiles)
+    if (valid.length > 0) {
+      savePlainNoteImageDraft({
+        userId,
+        editingId: editing?.id ?? null,
+        title: draftTitle,
+        body: draftBody,
+        tags: draftTags,
+        dueDate: draftDueDate,
+        imagePaths: draftImagePaths,
+        imageFiles: draftImageFiles,
+        attachmentPaths: draftAttachmentPaths,
+        attachmentFiles: nextFiles,
+        savedAt: Date.now(),
+      }).then(() => setImageRecoveryStatus('Selected files are saved on this device until you finish or cancel.'))
+        .catch((error) => {
+          console.error('[savePlainNoteAttachmentDraft]', error)
+          setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
+        })
+    }
+    setImageError(valid.length === selected.length ? '' : 'Each attachment must be 10 MB or smaller.')
+  }
+  const getAttachmentName = (path: string) => path.split('/').pop()?.replace(/^[0-9a-f-]{36}-/i, '') ?? 'Attachment'
+  const getAttachmentMimeType = (name: string) => {
+    const extension = name.split('.').pop()?.toLowerCase()
+    if (extension === 'pdf') return 'application/pdf'
+    if (extension === 'txt' || extension === 'csv') return 'text/plain'
+    if (extension === 'png') return 'image/png'
+    if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg'
+    if (extension === 'webp') return 'image/webp'
+    return ''
+  }
+  const openSavedAttachment = (path: string) => {
+    const url = attachmentUrls[path]
+    if (!url) {
+      setImageError('This attachment is still loading. Please try again.')
+      return
+    }
+    const name = getAttachmentName(path)
+    setAttachmentPreview({ src: url, title: name, mimeType: getAttachmentMimeType(name), revoke: false })
+  }
+  const openDraftAttachment = (file: File) => {
+    setAttachmentPreview({ src: URL.createObjectURL(file), title: file.name, mimeType: file.type, revoke: true })
+  }
+  const downloadAttachment = async (path: string) => {
+    try {
+      const blob = await downloadPlainNoteAttachment(path)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = getAttachmentName(path)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) {
+      console.error('[downloadPlainNoteAttachment]', error)
+      setImageError('Could not download this attachment. Please try again.')
+    }
   }
   const downloadImage = async (path: string, index: number) => {
     try {
@@ -273,6 +395,7 @@ export function PlainNotes({
   const closeEditor = () => {
     setShowDialog(false)
     setDraftImageFiles([])
+    setDraftAttachmentFiles([])
     setImageRecoveryStatus('')
     clearPlainNoteImageDraft(userId).catch((error) => {
       console.error('[clearPlainNoteImageDraft]', error)
@@ -300,6 +423,27 @@ export function PlainNotes({
       setDeletingPhoto(false)
     }
   }
+  const confirmDeleteAttachment = async (noteId: string, path: string) => {
+    if (deletingPhoto) return
+    setDeletingPhoto(true)
+    try {
+      if (!await confirmDelete('This attachment will be permanently removed.', 'Delete this attachment?')) return
+      await onDeletePlainNoteAttachment(noteId, path)
+      setDraftAttachmentPaths((paths) => paths.filter((attachmentPath) => attachmentPath !== path))
+      setViewing((note) => note?.id === noteId
+        ? { ...note, attachment_paths: (note.attachment_paths ?? []).filter((attachmentPath) => attachmentPath !== path) }
+        : note)
+      setAttachmentUrls((urls) => {
+        const { [path]: _deletedUrl, ...remaining } = urls
+        return remaining
+      })
+      setImageError('')
+    } catch {
+      setImageError('Could not delete this attachment. Please try again.')
+    } finally {
+      setDeletingPhoto(false)
+    }
+  }
   const photoGallery = (noteId: string, paths: string[], includeDraftFiles = false) => paths.length > 0 && (
     <div className="plain-note-photos">
       {paths.map((path, index) => (
@@ -316,6 +460,32 @@ export function PlainNotes({
       ))}
     </div>
   )
+  const renderAttachments = (noteId: string, paths: string[], includeDraftFiles = false) => {
+    const savedFiles = paths.map((path) => (
+      <li key={path}>
+        <FileText />
+        <span>{getAttachmentName(path)}</span>
+        <div>
+          <button type="button" aria-label={`Preview ${getAttachmentName(path)}`} title="Preview attachment" onClick={() => openSavedAttachment(path)}><Eye /></button>
+          <button type="button" aria-label={`Download ${getAttachmentName(path)}`} title="Download attachment" onClick={() => void downloadAttachment(path)}><Download /></button>
+          {includeDraftFiles && <button type="button" aria-label={`Remove ${getAttachmentName(path)}`} title="Remove attachment" disabled={deletingPhoto} onClick={() => void confirmDeleteAttachment(noteId, path)}><Trash2 /></button>}
+        </div>
+      </li>
+    ))
+    const selectedFiles = includeDraftFiles ? draftAttachmentFiles.map((file, index) => (
+      <li key={`${file.name}-${index}`}>
+        <FileText />
+        <span>{file.name}</span>
+        <div>
+          <button type="button" aria-label={`Preview ${file.name}`} title="Preview attachment" onClick={() => openDraftAttachment(file)}><Eye /></button>
+          <button type="button" aria-label={`Remove ${file.name}`} title="Remove attachment" onClick={() => setDraftAttachmentFiles((files) => files.filter((_, fileIndex) => fileIndex !== index))}><X /></button>
+        </div>
+      </li>
+    )) : []
+    return (paths.length > 0 || selectedFiles.length > 0) && (
+      <ul className="plain-note-attachments">{savedFiles}{selectedFiles}</ul>
+    )
+  }
   const formatNumberedList = () => {
     const textarea = bodyInput.current
     const selectionStart = textarea?.selectionStart ?? draftBody.length
@@ -349,11 +519,49 @@ export function PlainNotes({
       updatedBody = `${draftBody.slice(0, lineStart)}${formatted}${draftBody.slice(actualLineEnd)}`
       nextSelectionEnd = lineStart + formatted.length
     }
-
     setDraftBody(updatedBody)
     requestAnimationFrame(() => {
       bodyInput.current?.focus()
       bodyInput.current?.setSelectionRange(nextSelectionEnd, nextSelectionEnd)
+    })
+  }
+  const formatInline = (marker: '**' | '*') => {
+    const textarea = bodyInput.current
+    const start = textarea?.selectionStart ?? draftBody.length
+    const end = textarea?.selectionEnd ?? start
+    const selected = draftBody.slice(start, end)
+    const isFormatted = start >= marker.length && draftBody.slice(start - marker.length, start) === marker &&
+      draftBody.slice(end, end + marker.length) === marker
+    const formattedStart = isFormatted ? start - marker.length : start
+    const formattedEnd = isFormatted ? end + marker.length : end
+    const replacement = isFormatted ? selected : `${marker}${selected || 'text'}${marker}`
+    const nextBody = `${draftBody.slice(0, formattedStart)}${replacement}${draftBody.slice(formattedEnd)}`
+    const selectionStart = isFormatted ? start - marker.length : start + marker.length
+    const selectionEnd = isFormatted ? end - marker.length : selectionStart + (selected.length || 4)
+    setDraftBody(nextBody)
+    requestAnimationFrame(() => {
+      bodyInput.current?.focus()
+      bodyInput.current?.setSelectionRange(selectionStart, selectionEnd)
+    })
+  }
+  const formatBulletedList = () => {
+    const textarea = bodyInput.current
+    const selectionStart = textarea?.selectionStart ?? draftBody.length
+    const selectionEnd = textarea?.selectionEnd ?? selectionStart
+    const blockStart = draftBody.lastIndexOf('\n', selectionStart - 1) + 1
+    const nextLineBreak = draftBody.indexOf('\n', selectionEnd)
+    const blockEnd = nextLineBreak === -1 ? draftBody.length : nextLineBreak
+    const selectedLines = draftBody.slice(blockStart, blockEnd)
+    const lines = selectedLines.split('\n')
+    const isBulleted = lines.every((line) => !line.trim() || /^\s*[-*]\s+/.test(line))
+    const formatted = lines.map((line) => {
+      if (!line.trim()) return line
+      return isBulleted ? line.replace(/^\s*[-*]\s+/, '') : `- ${line}`
+    }).join('\n')
+    setDraftBody(`${draftBody.slice(0, blockStart)}${formatted}${draftBody.slice(blockEnd)}`)
+    requestAnimationFrame(() => {
+      bodyInput.current?.focus()
+      bodyInput.current?.setSelectionRange(blockStart, blockStart + formatted.length)
     })
   }
   const continueNumberedList = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -440,10 +648,13 @@ export function PlainNotes({
                     </div>
                   </div>
                 </div>
-                {note.body && <p className="plain-note-body">{note.body}</p>}
+                {note.body && <p className="plain-note-body">{getNoteExcerpt(note.body)}</p>}
               </div>
               <div className="plain-note-footer">
                 <div className="note-card-meta">
+                  {(note.attachment_paths?.length ?? 0) > 0 && (
+                    <span className="plain-note-attachment-count"><Paperclip /> {note.attachment_paths.length}</span>
+                  )}
                   <span className={`plain-note-date${note.due_date ? ` note-due ${getNoteDueStatus(note.due_date)}` : ''}`}>
                     {note.due_date && <Calendar />}
                     <span className="plain-note-date-label">
@@ -514,6 +725,7 @@ export function PlainNotes({
                 <p style={{ color: 'var(--muted)', fontSize: 12, fontStyle: 'italic' }}>No content.</p>
               )}
               {photoGallery(viewing.id, viewing.image_paths ?? [])}
+              {renderAttachments(viewing.id, viewing.attachment_paths ?? [])}
               {imageError && <p role="alert" className="plain-note-image-error">{imageError}</p>}
               {viewing.tags?.length > 0 && <div className="note-custom-tags">{viewing.tags.map((tag) => <span className="note-custom-tag" key={tag}>{tag}</span>)}</div>}
               {viewing.due_date && <p className={`note-due ${getNoteDueStatus(viewing.due_date)}`} style={{ marginTop: 14 }}><Calendar /> {getNoteDueLabel(viewing.due_date)}</p>}
@@ -541,36 +753,56 @@ export function PlainNotes({
       <AnimatePresence>
         {showDialog && (
           <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={closeEditor}>
-            <motion.div className="note-dialog glass-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
-              <button className="close-button" onClick={closeEditor}><X /></button>
-              <h2>{editing ? 'Edit Note' : 'New Note'}</h2>
-              <label>Title
-                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Note title" autoFocus />
-              </label>
-              <label style={{ marginTop: 12 }}>Content
-                <div className="plain-note-editor-toolbar">
-                  <button type="button" onClick={formatNumberedList}  title="Format selected lines as a numbered list"   style={{ padding: '.3rem' }}>
-                    <ListOrdered /> Numbered list
-                  </button>
-               
+            <motion.div className="note-dialog glass-panel plain-note-editor-dialog" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
+              <header className="plain-note-editor-header">
+                <span className="plain-note-editor-icon"><Pencil /></span>
+                <div>
+                  <h2>{editing ? 'Edit note' : 'Create note'}</h2>
+                  {/* <p>Changes are saved when you select Save changes.</p> */}
                 </div>
-                <textarea
-                  ref={bodyInput}
-                  value={draftBody}
-                  onChange={(e) => setDraftBody(e.target.value)}
-                  onKeyDown={continueNumberedList}
-                  placeholder="Write anything..."
-                  rows={5}
-                  style={{ width: '100%', border: '1px solid var(--line)', borderRadius: 12, padding: 11, background: 'var(--surface)', color: 'var(--ink)', outline: 0, font: 'inherit', fontSize: 12, resize: 'vertical' }}
-                />
-              </label>
-              <label>Photos <ImagePlus style={{ width: 14, verticalAlign: 'middle' }} />
-                <span className="plain-note-photo-help">JPEG, PNG or WebP, up to 5 MB each</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
-                  selectImages(event.target.files)
-                  event.target.value = ''
-                }} />
-              </label>
+                <button type="button" className="plain-note-editor-close" aria-label="Close editor" onClick={closeEditor}><X /></button>
+              </header>
+              <div className="plain-note-editor-fields">
+                <label>Title
+                  <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Note title" />
+                </label>
+                <label>Content
+                  <div className="plain-note-rich-editor">
+                    <div className="plain-note-editor-toolbar" role="toolbar" aria-label="Text formatting">
+                      <button type="button" aria-label="Bold" title="Bold" onClick={() => formatInline('**')}><Bold /></button>
+                      <button type="button" aria-label="Italic" title="Italic" onClick={() => formatInline('*')}><Italic /></button>
+                      <button type="button" aria-label="Bulleted list" title="Bulleted list" onClick={formatBulletedList}><List /></button>
+                      <button type="button" aria-label="Numbered list" title="Numbered list" onClick={formatNumberedList}><ListOrdered /></button>
+                    </div>
+                    <textarea
+                      ref={bodyInput}
+                      value={draftBody}
+                      onChange={(e) => setDraftBody(e.target.value)}
+                      onKeyDown={continueNumberedList}
+                      placeholder="Write anything..."
+                      rows={7}
+                    />
+                  </div>
+                </label>
+                <section className="plain-note-upload-section" aria-label="Photo attachments">
+                  <h3>Photos <span>(optional)</span></h3>
+                  <button
+                    type="button"
+                    className={`plain-note-upload-zone plain-note-photo-upload${draggingFiles ? ' is-dragging' : ''}`}
+                    onClick={() => photoInput.current?.click()}
+                    onDragOver={(event) => { event.preventDefault(); setDraggingFiles(true) }}
+                    onDragLeave={() => setDraggingFiles(false)}
+                    onDrop={(event) => { event.preventDefault(); setDraggingFiles(false); selectImages(event.dataTransfer.files) }}
+                  >
+                    <ImagePlus />
+                    <strong>Drop photos here or browse</strong>
+                    <span>JPEG, PNG or WebP · up to 5 MB each</span>
+                  </button>
+                  <input ref={photoInput} className="plain-note-hidden-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
+                    selectImages(event.target.files)
+                    event.target.value = ''
+                  }} />
+                </section>
               {photoGallery(editing?.id ?? '', draftImagePaths, true)}
               {draftImageFiles.length > 0 && (
                 <ul className="plain-note-selected-photos">
@@ -585,17 +817,41 @@ export function PlainNotes({
                   ))}
                 </ul>
               )}
+                <section className="plain-note-upload-section" aria-label="File attachments">
+                  <h3>Attachments <span>(optional)</span></h3>
+                  <button
+                    type="button"
+                    className={`plain-note-upload-zone${draggingFiles ? ' is-dragging' : ''}`}
+                    onClick={() => attachmentInput.current?.click()}
+                    onDragOver={(event) => { event.preventDefault(); setDraggingFiles(true) }}
+                    onDragLeave={() => setDraggingFiles(false)}
+                    onDrop={(event) => { event.preventDefault(); setDraggingFiles(false); selectAttachments(event.dataTransfer.files) }}
+                  >
+                    <Upload />
+                    <strong>Drop files here or browse</strong>
+                    <span>Photos, PDFs, documents and more, up to 10 MB each</span>
+                  </button>
+                  <input ref={attachmentInput} className="plain-note-hidden-input" type="file" multiple onChange={(event) => {
+                    if (event.target.files) selectAttachments(event.target.files)
+                    event.target.value = ''
+                  }} />
+                  {renderAttachments(editing?.id ?? '', draftAttachmentPaths, true)}
+                </section>
               {imageRecoveryStatus && <p role="status" className="plain-note-image-status">{imageRecoveryStatus}</p>}
               {imageError && <p role="alert" className="plain-note-image-error">{imageError}</p>}
-              <label>Tags
-                <input value={draftTags} onChange={(e) => setDraftTags(e.target.value)} placeholder="e.g. work, follow-up" />
-              </label>
-              <label>Due date (optional)
-                <input type="date" value={draftDueDate} onChange={(e) => setDraftDueDate(e.target.value)} />
-              </label>
-              <button className="primary-button" onClick={handleSave} disabled={!draftTitle.trim() || saving} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 6, padding: '.3rem' }}>
-                <Save style={{ width: 14 }} />{saving ? 'Saving…' : editing ? 'Update Note' : 'Save Note'}
-              </button>
+                <label>Tags
+                  <input value={draftTags} onChange={(e) => setDraftTags(e.target.value)} placeholder="e.g. work, follow-up" />
+                </label>
+                <label>Due date <span>(optional)</span>
+                  <input type="date" value={draftDueDate} onChange={(e) => setDraftDueDate(e.target.value)} />
+                </label>
+              </div>
+              <footer className="plain-note-editor-footer">
+                <button type="button" className="plain-note-editor-cancel" onClick={closeEditor}>Cancel</button>
+                <button type="button" className="primary-button" onClick={handleSave} disabled={!draftTitle.trim() || saving}>
+                  <Save />{saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </footer>
             </motion.div>
           </motion.div>
         )}
@@ -620,6 +876,23 @@ export function PlainNotes({
                 )}
               </div>
               <p>{imagePreview.photos[imagePreview.index].title}{imagePreview.photos.length > 1 && ` · ${imagePreview.index + 1} of ${imagePreview.photos.length}`}</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {attachmentPreview && (
+          <motion.div className="modal-backdrop plain-note-image-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAttachmentPreview(null)}>
+            <motion.div className="plain-note-attachment-viewer glass-panel" role="dialog" aria-modal="true" aria-label={`Preview ${attachmentPreview.title}`} initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.94, opacity: 0 }} onClick={(event) => event.stopPropagation()}>
+              <button type="button" className="close-button" aria-label="Close preview" onClick={() => setAttachmentPreview(null)}><X /></button>
+              <h2>{attachmentPreview.title}</h2>
+              {attachmentPreview.mimeType.startsWith('image/')
+                ? <img className="plain-note-attachment-preview-image" src={attachmentPreview.src} alt={attachmentPreview.title} />
+                : attachmentPreview.mimeType === 'application/pdf' || attachmentPreview.mimeType.startsWith('text/')
+                  ? <iframe title={`Preview ${attachmentPreview.title}`} src={attachmentPreview.src} />
+                  : <div className="plain-note-attachment-preview-unavailable"><FileText /><p>Preview is not available for this file type.</p></div>}
+              <a href={attachmentPreview.src} target="_blank" rel="noreferrer" download={attachmentPreview.title}>Open or download file</a>
             </motion.div>
           </motion.div>
         )}

@@ -1255,6 +1255,10 @@ button { border:0; font:inherit; color:inherit; cursor:pointer; }
   .note-dialog-actions > * { flex: 1; }
   .note-dialog-actions .note-copy-button.labeled, .note-edit-action { width: 100%; }
   .plain-note-editor-toolbar { align-items: flex-start; flex-direction: column; }
+  .plain-note-editor-fields { gap: 14px; padding: 16px; }
+  .plain-note-editor-header { padding-left: 16px; }
+  .plain-note-editor-footer { padding-right: 16px; padding-left: 16px; }
+  .plain-note-editor-dialog .plain-note-editor-toolbar { align-items: center; flex-direction: row; }
   .notes-reminder-banner { align-items: flex-start; }
   .notes-reminder-banner button { align-self: center; }
   .lenders-list { padding: 12px; }
@@ -1573,8 +1577,87 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
 .plain-note-image-nav { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); }
 .plain-note-image-nav svg { width: 18px; height: 18px; }
 .plain-note-image-viewer p { max-width: 100%; margin: 0; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.plain-note-editor-dialog { display: flex; width: min(94vw, 680px); max-width: 680px; flex-direction: column; padding: 0; border-radius: 22px; background: var(--surface); }
+.plain-note-editor-header { position: relative; display: flex; min-height: 82px; align-items: center; gap: 12px; padding: 20px 56px 18px 22px; border-bottom: 1px solid var(--line); }
+.plain-note-editor-icon { display: grid; width: 42px; height: 42px; flex: none; place-items: center; border-radius: 14px; background: rgba(24,173,153,.13); color: #159e8d; }
+.plain-note-editor-icon svg { width: 21px; height: 21px; }
+.plain-note-editor-header h2 { margin: 0 0 4px; color: var(--ink); font-size: 18px; }
+.plain-note-editor-header p { margin: 0; color: var(--muted); font-size: 11px; }
+.plain-note-editor-close { position: absolute; top: 50%; right: 18px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: transparent; color: var(--muted); transform: translateY(-50%); }
+.plain-note-editor-close svg { width: 18px; height: 18px; }
+.plain-note-editor-fields { display: grid; gap: 18px; padding: 20px 22px; overflow-y: auto; }
+.plain-note-editor-fields > label { margin: 0; color: var(--ink); font-size: 12px; font-weight: 700; }
+.plain-note-editor-fields > label > span { color: var(--muted); font-weight: 400; }
+.plain-note-editor-fields input { min-height: 44px; border-radius: 12px; background: var(--card-background); font-size: 13px; }
+.plain-note-rich-editor { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--card-background); }
+.plain-note-editor-toolbar { display: flex; align-items: center; gap: 7px; margin: 0; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.plain-note-editor-toolbar button { display: grid; width: 31px; height: 31px; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+.plain-note-editor-toolbar button:hover { background: rgba(24,173,153,.12); color: #159e8d; }
+.plain-note-editor-toolbar svg { width: 16px; height: 16px; }
+.plain-note-rich-editor textarea { display: block; width: 100%; min-height: 170px; padding: 14px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.65; }
+.plain-note-upload-section { min-width: 0; }
+.plain-note-upload-section h3 { margin: 0 0 9px; color: var(--ink); font-size: 12px; }
+.plain-note-upload-section h3 span { color: var(--muted); font-weight: 400; }
+.plain-note-upload-zone { display: flex; width: 100%; min-height: 132px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; border: 1px dashed #cbd6da; border-radius: 14px; background: rgba(236,242,245,.56); color: var(--ink); text-align: center; transition: border-color .16s ease, background .16s ease; }
+.plain-note-upload-zone:hover, .plain-note-upload-zone.is-dragging { border-color: #18ad99; background: rgba(24,173,153,.08); }
+.plain-note-upload-zone > svg { width: 25px; height: 25px; margin-bottom: 3px; color: #159e8d; }
+.plain-note-upload-zone strong { font-size: 13px; }
+.plain-note-upload-zone > span { color: var(--muted); font-size: 11px; font-weight: 400; }
+.plain-note-hidden-input { display: none; }
+.plain-note-attachments { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.plain-note-attachments li { display: flex; min-width: 0; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 11px; }
+.plain-note-attachments li > svg { width: 15px; height: 15px; flex: none; color: #159e8d; }
+.plain-note-attachments li > span { min-width: 0; flex: 1; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.plain-note-attachments li > div { display: flex; flex: none; gap: 5px; }
+.plain-note-attachments button { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); }
+.plain-note-attachments button svg { width: 13px; height: 13px; }
+.plain-note-attachment-count { display: inline-flex; align-items: center; gap: 3px; }
+.plain-note-attachment-count svg { width: 11px; height: 11px; }
+.plain-note-editor-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 22px 18px; border-top: 1px solid var(--line); }
+.plain-note-editor-footer button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 0 15px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+.plain-note-editor-footer .plain-note-editor-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.plain-note-editor-footer .primary-button { background: #139f8b; }
+.plain-note-editor-footer .primary-button svg { width: 15px; height: 15px; }
+.plain-note-attachment-viewer { position: relative; display: flex; width: min(92vw, 760px); max-height: 90vh; flex-direction: column; gap: 12px; padding: 50px 16px 16px; border-radius: 18px; }
+.plain-note-attachment-viewer h2 { max-width: calc(100% - 34px); margin: 0; overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.plain-note-attachment-viewer iframe { width: 100%; min-height: min(68vh, 640px); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.plain-note-attachment-preview-image { display: block; max-width: 100%; max-height: 68vh; margin: auto; object-fit: contain; }
+.plain-note-attachment-preview-unavailable { display: grid; min-height: 180px; place-items: center; align-content: center; color: var(--muted); }
+.plain-note-attachment-preview-unavailable svg { width: 32px; height: 32px; color: #159e8d; }
+.plain-note-attachment-preview-unavailable p { font-size: 12px; }
+.plain-note-attachment-viewer > a { align-self: flex-end; color: #159e8d; font-size: 12px; font-weight: 700; }
+.dark-mode .plain-note-upload-zone { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.2); }
+.dark-mode .plain-note-upload-zone:hover, .dark-mode .plain-note-upload-zone.is-dragging { border-color: #18ad99; background: rgba(24,173,153,.1); }
+.dark-mode .plain-note-editor-dialog { background: var(--surface); }
 
 @media (max-width: 520px) {
+  .plain-note-editor-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 18px;
+  }
+  .plain-note-editor-header { min-height: 68px; gap: 9px; padding: 14px 46px 14px 14px; }
+  .plain-note-editor-icon { width: 36px; height: 36px; border-radius: 11px; }
+  .plain-note-editor-icon svg { width: 18px; height: 18px; }
+  .plain-note-editor-header h2 { font-size: 16px; }
+  .plain-note-editor-close { right: 10px; width: 28px; height: 28px; }
+  .plain-note-editor-close svg { width: 16px; height: 16px; }
+  .plain-note-editor-fields { gap: 13px; padding: 14px; }
+  .plain-note-editor-fields input { min-height: 40px; padding: 9px 10px; font-size: 12px; }
+  .plain-note-editor-dialog .plain-note-editor-toolbar { gap: 4px; padding: 6px 9px; }
+  .plain-note-editor-dialog .plain-note-editor-toolbar button { width: 29px; height: 29px; }
+  .plain-note-editor-dialog .plain-note-editor-toolbar svg { width: 14px; height: 14px; }
+  .plain-note-rich-editor textarea { min-height: 130px; padding: 11px; font-size: 12px; }
+  .plain-note-upload-zone { min-height: 108px; gap: 6px; padding: 14px; }
+  .plain-note-upload-zone > svg { width: 21px; height: 21px; margin-bottom: 1px; }
+  .plain-note-upload-zone strong { font-size: 12px; }
+  .plain-note-upload-zone > span { font-size: 10px; }
+  .plain-note-editor-footer { gap: 7px; padding: 10px 14px 12px; }
+  .plain-note-editor-footer button { min-height: 36px; gap: 6px; padding: 0 11px; border-radius: 9px; font-size: 11px; }
+  .plain-note-editor-footer .primary-button svg { width: 13px; height: 13px; }
+  .plain-note-attachments li { gap: 6px; padding: 6px; font-size: 10px; }
+  .plain-note-attachments button { width: 25px; height: 25px; }
+
   .due-reminder-popover {
     position: fixed;
     top: 62px;

@@ -328,6 +328,7 @@ alter table plain_notes add column if not exists tags text[] not null default '{
 alter table plain_notes add column if not exists pinned boolean not null default false;
 alter table plain_notes add column if not exists archived boolean not null default false;
 alter table plain_notes add column if not exists image_paths text[] not null default '{}';
+alter table plain_notes add column if not exists attachment_paths text[] not null default '{}';
 alter table buy_list_items add column if not exists price numeric;
 alter table buy_list_items add column if not exists quantity integer not null default 1;
 alter table buy_list_items add column if not exists sort_order integer not null default 0;
@@ -919,6 +920,31 @@ create policy "Users can delete their plain note images"
 on storage.objects for delete
 to authenticated
 using (bucket_id = 'plain-note-images' and name like auth.uid()::text || '/%');
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('plain-note-files', 'plain-note-files', false, 10485760)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = null;
+
+drop policy if exists "Users can view their plain note files" on storage.objects;
+create policy "Users can view their plain note files"
+on storage.objects for select
+to authenticated
+using (bucket_id = 'plain-note-files' and name like auth.uid()::text || '/%');
+
+drop policy if exists "Users can upload their plain note files" on storage.objects;
+create policy "Users can upload their plain note files"
+on storage.objects for insert
+to authenticated
+with check (bucket_id = 'plain-note-files' and name like auth.uid()::text || '/%');
+
+drop policy if exists "Users can delete their plain note files" on storage.objects;
+create policy "Users can delete their plain note files"
+on storage.objects for delete
+to authenticated
+using (bucket_id = 'plain-note-files' and name like auth.uid()::text || '/%');
 
 -- Debts (money I owe to others)
 create table if not exists debts (

@@ -7,6 +7,8 @@ export type PlainNoteImageDraft = {
   dueDate: string
   imagePaths: string[]
   imageFiles: File[]
+  attachmentPaths?: string[]
+  attachmentFiles?: File[]
   savedAt: number
 }
 

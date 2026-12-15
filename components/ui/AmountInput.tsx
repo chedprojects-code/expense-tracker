@@ -1,6 +1,6 @@
 'use client'
 
-import type { InputHTMLAttributes } from 'react'
+import { useState, type InputHTMLAttributes } from 'react'
 import { formatAmountForInput, stripAmountFormatting } from '@/lib/amount-format'
 
 type AmountInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'inputMode'> & {
@@ -10,8 +10,9 @@ type AmountInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'va
   step?: number
 }
 
-export function AmountInput({ value, onValueChange, min, step, ...inputProps }: AmountInputProps) {
+export function AmountInput({ value, onValueChange, min, step, onFocus: onFocusProp, onBlur: onBlurProp, ...inputProps }: AmountInputProps) {
   const rawValue = stripAmountFormatting(value)
+  const [isFocused, setIsFocused] = useState(false)
 
   const validate = (input: HTMLInputElement, raw: string) => {
     if (!raw) {
@@ -36,29 +37,23 @@ export function AmountInput({ value, onValueChange, min, step, ...inputProps }: 
       {...inputProps}
       type="text"
       inputMode="decimal"
-      value={formatAmountForInput(rawValue)}
+      value={isFocused ? rawValue : formatAmountForInput(rawValue)}
       onFocus={(event) => {
+        setIsFocused(true)
         validate(event.currentTarget, rawValue)
+        onFocusProp?.(event)
       }}
       onChange={(event) => {
         const input = event.currentTarget
-        const cursor = input.selectionStart ?? input.value.length
-        const rawCursor = stripAmountFormatting(input.value.slice(0, cursor)).length
         const nextValue = stripAmountFormatting(input.value)
         if (!/^-?\d*\.?\d*$/.test(nextValue)) return
         validate(input, nextValue)
         onValueChange(nextValue)
-        const nextDisplay = formatAmountForInput(nextValue)
-        let nextCursor = 0
-        let rawIndex = 0
-        while (nextCursor < nextDisplay.length && rawIndex < rawCursor) {
-          if (nextDisplay[nextCursor] !== ',') rawIndex += 1
-          nextCursor += 1
-        }
-        requestAnimationFrame(() => input.setSelectionRange(nextCursor, nextCursor))
       }}
       onBlur={(event) => {
         validate(event.currentTarget, rawValue)
+        setIsFocused(false)
+        onBlurProp?.(event)
       }}
     />
   )
