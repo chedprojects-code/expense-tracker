@@ -1614,9 +1614,16 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
 .plain-note-attachment-count { display: inline-flex; align-items: center; gap: 3px; }
 .plain-note-attachment-count svg { width: 11px; height: 11px; }
 .plain-note-editor-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 22px 18px; border-top: 1px solid var(--line); }
-.plain-note-editor-footer button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 0 15px; border-radius: 10px; font-size: 12px; font-weight: 700; }
-.plain-note-editor-footer .plain-note-editor-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.plain-note-editor-footer .primary-button { background: #139f8b; }
+.plain-note-editor-footer button { display: inline-flex; width: 120px; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 5px 5px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+.plain-note-editor-footer .plain-note-editor-cancel {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  width: auto;          /* shrink to fit the text instead of 120px */
+  min-height: 0;
+  padding: 4px 12px;    /* less vertical and horizontal padding */
+  font-size: 10px;
+}.plain-note-editor-footer .primary-button { background: #139f8b; }
 .plain-note-editor-footer .primary-button svg { width: 15px; height: 15px; }
 .plain-note-attachment-viewer { position: relative; display: flex; width: min(92vw, 760px); max-height: 90vh; flex-direction: column; gap: 12px; padding: 50px 16px 16px; border-radius: 18px; }
 .plain-note-attachment-viewer h2 { max-width: calc(100% - 34px); margin: 0; overflow: hidden; color: var(--ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
@@ -1657,7 +1664,10 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
   .plain-note-editor-footer .primary-button svg { width: 13px; height: 13px; }
   .plain-note-attachments li { gap: 6px; padding: 6px; font-size: 10px; }
   .plain-note-attachments button { width: 25px; height: 25px; }
-
+.plain-note-editor-footer .plain-note-editor-cancel {
+  padding: 0 5px;
+  font-size: 10px;
+}
   .due-reminder-popover {
     position: fixed;
     top: 62px;

@@ -848,7 +848,7 @@ export function PlainNotes({
               </div>
               <footer className="plain-note-editor-footer">
                 <button type="button" className="plain-note-editor-cancel" onClick={closeEditor}>Cancel</button>
-                <button type="button" className="primary-button" onClick={handleSave} disabled={!draftTitle.trim() || saving}>
+                <button type="button" className="" onClick={handleSave} disabled={!draftTitle.trim() || saving}>
                   <Save />{saving ? 'Saving…' : 'Save changes'}
                 </button>
               </footer>
