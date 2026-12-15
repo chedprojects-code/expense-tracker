@@ -103,7 +103,6 @@ export function PlainNotes({
   const [viewing, setViewing] = useState<PlainNote | null>(null)
   const confirmDelete = useConfirmDelete()
   const bodyInput = useRef<HTMLTextAreaElement>(null)
-  const attachmentInput = useRef<HTMLInputElement>(null)
   const photoInput = useRef<HTMLInputElement>(null)
   const previewPhotos = imagePreview?.photos
   const plainNotesRef = useRef(allPlainNotes)
@@ -819,10 +818,8 @@ export function PlainNotes({
               )}
                 <section className="plain-note-upload-section" aria-label="File attachments">
                   <h3>Attachments <span>(optional)</span></h3>
-                  <button
-                    type="button"
+                  <label
                     className={`plain-note-upload-zone${draggingFiles ? ' is-dragging' : ''}`}
-                    onClick={() => attachmentInput.current?.click()}
                     onDragOver={(event) => { event.preventDefault(); setDraggingFiles(true) }}
                     onDragLeave={() => setDraggingFiles(false)}
                     onDrop={(event) => { event.preventDefault(); setDraggingFiles(false); selectAttachments(event.dataTransfer.files) }}
@@ -830,11 +827,11 @@ export function PlainNotes({
                     <Upload />
                     <strong>Drop files here or browse</strong>
                     <span>Photos, PDFs, documents and more, up to 10 MB each</span>
-                  </button>
-                  <input ref={attachmentInput} className="plain-note-hidden-input" type="file" multiple onChange={(event) => {
-                    if (event.target.files) selectAttachments(event.target.files)
-                    event.target.value = ''
-                  }} />
+                    <input className="plain-note-upload-input" aria-label="Choose file attachments" type="file" multiple onChange={(event) => {
+                      if (event.target.files) selectAttachments(event.target.files)
+                      event.target.value = ''
+                    }} />
+                  </label>
                   {renderAttachments(editing?.id ?? '', draftAttachmentPaths, true)}
                 </section>
               {imageRecoveryStatus && <p role="status" className="plain-note-image-status">{imageRecoveryStatus}</p>}

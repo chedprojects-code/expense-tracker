@@ -1598,8 +1598,10 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
 .plain-note-upload-section { min-width: 0; }
 .plain-note-upload-section h3 { margin: 0 0 9px; color: var(--ink); font-size: 12px; }
 .plain-note-upload-section h3 span { color: var(--muted); font-weight: 400; }
-.plain-note-upload-zone { display: flex; width: 100%; min-height: 132px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; border: 1px dashed #cbd6da; border-radius: 14px; background: rgba(236,242,245,.56); color: var(--ink); text-align: center; transition: border-color .16s ease, background .16s ease; }
+.plain-note-upload-zone { position: relative; display: flex; width: 100%; min-height: 132px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; border: 1px dashed #cbd6da; border-radius: 14px; background: rgba(236,242,245,.56); color: var(--ink); text-align: center; cursor: pointer; transition: border-color .16s ease, background .16s ease; }
 .plain-note-upload-zone:hover, .plain-note-upload-zone.is-dragging { border-color: #18ad99; background: rgba(24,173,153,.08); }
+.plain-note-upload-zone:focus-within { outline: 2px solid #18ad99; outline-offset: 2px; }
+.plain-note-upload-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .plain-note-upload-zone > svg { width: 25px; height: 25px; margin-bottom: 3px; color: #159e8d; }
 .plain-note-upload-zone strong { font-size: 13px; }
 .plain-note-upload-zone > span { color: var(--muted); font-size: 11px; font-weight: 400; }
