@@ -14,6 +14,140 @@ import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 type PreviewPhoto = { src: string; title: string; revoke: boolean; path?: string }
 type PreviewAttachment = { src: string; title: string; mimeType: string; revoke: boolean }
 
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character)
+}
+
+function markdownInlineToHtml(text: string): string {
+  return escapeHtml(text)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+}
+
+function markdownToEditorHtml(body: string): string {
+  if (!body) return ''
+  const lines = body.split(/\r?\n/)
+  const blocks: string[] = []
+  for (let index = 0; index < lines.length;) {
+    const numbered = lines[index].match(/^\s*(\d+)[.)]\s+(.+)$/)
+    const bulleted = lines[index].match(/^\s*[-*]\s+(.+)$/)
+    if (numbered || bulleted) {
+      const items: string[] = []
+      while (index < lines.length) {
+        const item = numbered
+          ? lines[index].match(/^\s*\d+[.)]\s+(.+)$/)?.[1]
+          : lines[index].match(/^\s*[-*]\s+(.+)$/)?.[1]
+        if (!item) break
+        items.push(`<li>${markdownInlineToHtml(item)}</li>`)
+        index += 1
+      }
+      const tag = numbered ? 'ol' : 'ul'
+      const start = numbered && Number(numbered[1]) !== 1 ? ` start="${Number(numbered[1])}"` : ''
+      blocks.push(`<${tag}${start}>${items.join('')}</${tag}>`)
+    } else {
+      blocks.push(`<div>${lines[index] ? markdownInlineToHtml(lines[index]) : '<br>'}</div>`)
+      index += 1
+    }
+  }
+  return blocks.join('')
+}
+
+function editorNodeToMarkdown(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
+  if (node.nodeType !== Node.ELEMENT_NODE) return ''
+
+  const element = node as HTMLElement
+  const children = Array.from(element.childNodes).map(editorNodeToMarkdown).join('')
+  switch (element.tagName) {
+    case 'B':
+    case 'STRONG':
+      return `**${children}**`
+    case 'I':
+    case 'EM':
+      return `*${children}*`
+    case 'SPAN':
+      if (element.style.fontWeight === 'bold' || Number(element.style.fontWeight) >= 600) return `**${children}**`
+      if (element.style.fontStyle === 'italic') return `*${children}*`
+      return children
+    case 'BR':
+      return '\n'
+    case 'OL':
+    case 'UL': {
+      const ordered = element.tagName === 'OL'
+      const start = Number(element.getAttribute('start') ?? 1)
+      const items = Array.from(element.children)
+        .filter((child) => child.tagName === 'LI')
+        .map((item, index) => `${ordered ? `${start + index}.` : '-'} ${Array.from(item.childNodes).map(editorNodeToMarkdown).join('').replace(/\n+$/, '')}`)
+      return `${items.join('\n')}\n`
+    }
+    case 'DIV':
+    case 'P':
+      return `${children.replace(/\n+$/, '')}\n`
+    default:
+      return children
+  }
+}
+
+function editorHtmlToMarkdown(editor: HTMLElement): string {
+  return Array.from(editor.childNodes)
+    .map(editorNodeToMarkdown)
+    .join('')
+    .replace(/\n+$/, '')
+    .replace(/\n{3,}/g, '\n\n')
+}
+
+function getWordRangeAtCaret(editor: HTMLElement, selection: Selection): Range | null {
+  const caretRange = selection.getRangeAt(0)
+  if (!caretRange.collapsed) return caretRange
+
+  const beforeCaret = document.createRange()
+  beforeCaret.selectNodeContents(editor)
+  beforeCaret.setEnd(caretRange.startContainer, caretRange.startOffset)
+  const caretOffset = beforeCaret.toString().length
+  const text = editor.textContent ?? ''
+  const word = /[\p{L}\p{N}_]+/gu
+  let match: RegExpExecArray | null
+  while ((match = word.exec(text))) {
+    const wordEnd = match.index + match[0].length
+    if (caretOffset < match.index || caretOffset > wordEnd) continue
+
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
+    let node = walker.nextNode()
+    let offset = 0
+    let startNode: Node | null = null
+    let endNode: Node | null = null
+    let startOffset = 0
+    let endOffset = 0
+    while (node) {
+      const nodeEnd = offset + (node.textContent?.length ?? 0)
+      if (!startNode && match.index >= offset && match.index <= nodeEnd) {
+        startNode = node
+        startOffset = match.index - offset
+      }
+      if (wordEnd >= offset && wordEnd <= nodeEnd) {
+        endNode = node
+        endOffset = wordEnd - offset
+        break
+      }
+      offset = nodeEnd
+      node = walker.nextNode()
+    }
+    if (!startNode || !endNode) return null
+
+    const wordRange = document.createRange()
+    wordRange.setStart(startNode, startOffset)
+    wordRange.setEnd(endNode, endOffset)
+    return wordRange
+  }
+  return null
+}
+
 function renderInlineText(text: string, keyPrefix: string): React.ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
@@ -85,6 +219,8 @@ export function PlainNotes({
   const [editing, setEditing] = useState<PlainNote | null>(null)
   const [draftTitle, setDraftTitle] = useState('')
   const [draftBody, setDraftBody] = useState('')
+  const [bodyEditorHtml, setBodyEditorHtml] = useState('')
+  const [bodyEditorVersion, setBodyEditorVersion] = useState(0)
   const [draftTags, setDraftTags] = useState('')
   const [draftDueDate, setDraftDueDate] = useState('')
   const [draftImagePaths, setDraftImagePaths] = useState<string[]>([])
@@ -102,12 +238,18 @@ export function PlainNotes({
   const [deletingPhoto, setDeletingPhoto] = useState(false)
   const [viewing, setViewing] = useState<PlainNote | null>(null)
   const confirmDelete = useConfirmDelete()
-  const bodyInput = useRef<HTMLTextAreaElement>(null)
+  const bodyInput = useRef<HTMLDivElement>(null)
+  const bodySelection = useRef<Range | null>(null)
   const photoInput = useRef<HTMLInputElement>(null)
   const previewPhotos = imagePreview?.photos
   const plainNotesRef = useRef(allPlainNotes)
   plainNotesRef.current = allPlainNotes
   const { onDragStart, onDragOver, onDrop, onDragEnd, dragId } = useDragSort(plainNotes, onReorder)
+  const resetBodyEditor = (body: string) => {
+    bodySelection.current = null
+    setBodyEditorHtml(markdownToEditorHtml(body))
+    setBodyEditorVersion((version) => version + 1)
+  }
 
   useEffect(() => {
     let active = true
@@ -126,6 +268,7 @@ export function PlainNotes({
       setEditing(restoredNote ?? null)
       setDraftTitle(draft.title)
       setDraftBody(draft.body)
+      resetBodyEditor(draft.body)
       setDraftTags(draft.tags)
       setDraftDueDate(draft.dueDate)
       setDraftImagePaths(draft.imagePaths)
@@ -215,6 +358,7 @@ export function PlainNotes({
     setEditing(null)
     setDraftTitle('')
     setDraftBody('')
+    resetBodyEditor('')
     setDraftTags('')
     setDraftDueDate('')
     setDraftImagePaths([])
@@ -230,6 +374,7 @@ export function PlainNotes({
     setEditing(note)
     setDraftTitle(note.title)
     setDraftBody(note.body)
+    resetBodyEditor(note.body)
     setDraftTags((note.tags ?? []).join(', '))
     setDraftDueDate(note.due_date ?? '')
     setDraftImagePaths(note.image_paths ?? [])
@@ -474,115 +619,34 @@ export function PlainNotes({
       <ul className="plain-note-attachments">{savedFiles}{selectedFiles}</ul>
     )
   }
-  const formatNumberedList = () => {
-    const textarea = bodyInput.current
-    const selectionStart = textarea?.selectionStart ?? draftBody.length
-    const selectionEnd = textarea?.selectionEnd ?? selectionStart
-    let updatedBody = draftBody
-    let nextSelectionEnd = selectionStart
-
-    if (selectionStart !== selectionEnd) {
-      const blockStart = draftBody.lastIndexOf('\n', selectionStart - 1) + 1
-      const nextLineBreak = draftBody.indexOf('\n', selectionEnd)
-      const blockEnd = nextLineBreak === -1 ? draftBody.length : nextLineBreak
-      const selectedLines = draftBody.slice(blockStart, blockEnd)
-      const lines = selectedLines.split('\n')
-      const isNumbered = lines.every((line) => !line.trim() || /^\s*\d+[.)]\s+/.test(line))
-      const formatted = lines.map((line, index) => {
-        const content = line.replace(/^\s*\d+[.)]\s+/, '')
-        return isNumbered ? content : content.trim() ? `${index + 1}. ${content}` : content
-      }).join('\n')
-      updatedBody = `${draftBody.slice(0, blockStart)}${formatted}${draftBody.slice(blockEnd)}`
-      nextSelectionEnd = blockStart + formatted.length
-    } else {
-      const lineStart = draftBody.lastIndexOf('\n', selectionStart - 1) + 1
-      const lineEnd = draftBody.indexOf('\n', selectionStart)
-      const actualLineEnd = lineEnd === -1 ? draftBody.length : lineEnd
-      const line = draftBody.slice(lineStart, actualLineEnd)
-      const existing = line.match(/^(\s*)\d+[.)]\s+/)
-      const previousLine = lineStart > 0 ? draftBody.slice(0, lineStart - 1).split('\n').pop() ?? '' : ''
-      const previousNumber = previousLine.match(/^\s*(\d+)[.)]\s+/)
-      const prefix = existing ? '' : `${previousNumber ? Number(previousNumber[1]) + 1 : 1}. `
-      const formatted = existing ? line.replace(/^\s*\d+[.)]\s+/, '') : `${prefix}${line}`
-      updatedBody = `${draftBody.slice(0, lineStart)}${formatted}${draftBody.slice(actualLineEnd)}`
-      nextSelectionEnd = lineStart + formatted.length
+  const syncBodyFromEditor = () => {
+    if (bodyInput.current) setDraftBody(editorHtmlToMarkdown(bodyInput.current))
+  }
+  const saveBodySelection = () => {
+    const selection = window.getSelection()
+    if (selection?.rangeCount && bodyInput.current?.contains(selection.anchorNode)) {
+      bodySelection.current = selection.getRangeAt(0).cloneRange()
     }
-    setDraftBody(updatedBody)
-    requestAnimationFrame(() => {
-      bodyInput.current?.focus()
-      bodyInput.current?.setSelectionRange(nextSelectionEnd, nextSelectionEnd)
-    })
   }
-  const formatInline = (marker: '**' | '*') => {
-    const textarea = bodyInput.current
-    const start = textarea?.selectionStart ?? draftBody.length
-    const end = textarea?.selectionEnd ?? start
-    const selected = draftBody.slice(start, end)
-    const isFormatted = start >= marker.length && draftBody.slice(start - marker.length, start) === marker &&
-      draftBody.slice(end, end + marker.length) === marker
-    const formattedStart = isFormatted ? start - marker.length : start
-    const formattedEnd = isFormatted ? end + marker.length : end
-    const replacement = isFormatted ? selected : `${marker}${selected || 'text'}${marker}`
-    const nextBody = `${draftBody.slice(0, formattedStart)}${replacement}${draftBody.slice(formattedEnd)}`
-    const selectionStart = isFormatted ? start - marker.length : start + marker.length
-    const selectionEnd = isFormatted ? end - marker.length : selectionStart + (selected.length || 4)
-    setDraftBody(nextBody)
-    requestAnimationFrame(() => {
-      bodyInput.current?.focus()
-      bodyInput.current?.setSelectionRange(selectionStart, selectionEnd)
-    })
-  }
-  const formatBulletedList = () => {
-    const textarea = bodyInput.current
-    const selectionStart = textarea?.selectionStart ?? draftBody.length
-    const selectionEnd = textarea?.selectionEnd ?? selectionStart
-    const blockStart = draftBody.lastIndexOf('\n', selectionStart - 1) + 1
-    const nextLineBreak = draftBody.indexOf('\n', selectionEnd)
-    const blockEnd = nextLineBreak === -1 ? draftBody.length : nextLineBreak
-    const selectedLines = draftBody.slice(blockStart, blockEnd)
-    const lines = selectedLines.split('\n')
-    const isBulleted = lines.every((line) => !line.trim() || /^\s*[-*]\s+/.test(line))
-    const formatted = lines.map((line) => {
-      if (!line.trim()) return line
-      return isBulleted ? line.replace(/^\s*[-*]\s+/, '') : `- ${line}`
-    }).join('\n')
-    setDraftBody(`${draftBody.slice(0, blockStart)}${formatted}${draftBody.slice(blockEnd)}`)
-    requestAnimationFrame(() => {
-      bodyInput.current?.focus()
-      bodyInput.current?.setSelectionRange(blockStart, blockStart + formatted.length)
-    })
-  }
-  const continueNumberedList = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const textarea = event.currentTarget
-    if (event.key !== 'Enter' || event.shiftKey || textarea.selectionStart !== textarea.selectionEnd) return
-    const cursor = textarea.selectionStart
-    const lineStart = draftBody.lastIndexOf('\n', cursor - 1) + 1
-    const nextLineBreak = draftBody.indexOf('\n', cursor)
-    const lineEnd = nextLineBreak === -1 ? draftBody.length : nextLineBreak
-    const line = draftBody.slice(lineStart, lineEnd)
-    const numbered = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/)
-    if (!numbered) return
-
-    event.preventDefault()
-    const marker = line.match(/^\s*\d+([.)])/)?.[1] ?? '.'
-    const contentBeforeCursor = draftBody.slice(lineStart, cursor).replace(/^\s*\d+[.)]\s+/, '')
-    const contentAfterCursor = draftBody.slice(cursor, lineEnd)
-    if (!contentBeforeCursor.trim() && !contentAfterCursor.trim()) {
-      const updatedBody = `${draftBody.slice(0, lineStart)}${draftBody.slice(lineEnd)}`
-      setDraftBody(updatedBody)
-      requestAnimationFrame(() => {
-        bodyInput.current?.setSelectionRange(lineStart, lineStart)
-      })
-      return
+  const applyEditorFormat = (command: 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList') => {
+    if (!bodyInput.current) return
+    const editor = bodyInput.current
+    editor.focus()
+    const selection = window.getSelection()
+    if (selection && bodySelection.current) {
+      selection.removeAllRanges()
+      selection.addRange(bodySelection.current)
     }
-
-    const nextPrefix = `${numbered[1]}${Number(numbered[2]) + 1}${marker} `
-    const updatedBody = `${draftBody.slice(0, cursor)}\n${nextPrefix}${draftBody.slice(cursor)}`
-    setDraftBody(updatedBody)
-    requestAnimationFrame(() => {
-      const nextCursor = cursor + 1 + nextPrefix.length
-      bodyInput.current?.setSelectionRange(nextCursor, nextCursor)
-    })
+    if ((command === 'bold' || command === 'italic') && selection?.rangeCount) {
+      const wordRange = getWordRangeAtCaret(editor, selection)
+      if (wordRange) {
+        selection.removeAllRanges()
+        selection.addRange(wordRange)
+      }
+    }
+    document.execCommand(command)
+    saveBodySelection()
+    syncBodyFromEditor()
   }
   const moveNote = (index: number, direction: -1 | 1) => {
     const destination = index + direction
@@ -757,18 +821,29 @@ export function PlainNotes({
                 <label>Content
                   <div className="plain-note-rich-editor">
                     <div className="plain-note-editor-toolbar" role="toolbar" aria-label="Text formatting">
-                      <button type="button" aria-label="Bold" title="Bold" onClick={() => formatInline('**')}><Bold /></button>
-                      <button type="button" aria-label="Italic" title="Italic" onClick={() => formatInline('*')}><Italic /></button>
-                      <button type="button" aria-label="Bulleted list" title="Bulleted list" onClick={formatBulletedList}><List /></button>
-                      <button type="button" aria-label="Numbered list" title="Numbered list" onClick={formatNumberedList}><ListOrdered /></button>
+                      <button type="button" aria-label="Bold" title="Bold" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('bold')}><Bold /></button>
+                      <button type="button" aria-label="Italic" title="Italic" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('italic')}><Italic /></button>
+                      <button type="button" aria-label="Bulleted list" title="Bulleted list" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('insertUnorderedList')}><List /></button>
+                      <button type="button" aria-label="Numbered list" title="Numbered list" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('insertOrderedList')}><ListOrdered /></button>
                     </div>
-                    <textarea
+                    <div
                       ref={bodyInput}
-                      value={draftBody}
-                      onChange={(e) => setDraftBody(e.target.value)}
-                      onKeyDown={continueNumberedList}
-                      placeholder="Write anything..."
-                      rows={7}
+                      key={bodyEditorVersion}
+                      className="plain-note-body-editor"
+                      contentEditable
+                      suppressContentEditableWarning
+                      role="textbox"
+                      aria-label="Note content"
+                      aria-multiline="true"
+                      data-placeholder="Write anything..."
+                      spellCheck
+                      dangerouslySetInnerHTML={{ __html: bodyEditorHtml }}
+                      onMouseUp={saveBodySelection}
+                      onKeyUp={saveBodySelection}
+                      onInput={() => {
+                        syncBodyFromEditor()
+                        saveBodySelection()
+                      }}
                     />
                   </div>
                 </label>

@@ -1594,7 +1594,13 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
 .plain-note-editor-toolbar button { display: grid; width: 31px; height: 31px; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
 .plain-note-editor-toolbar button:hover { background: rgba(24,173,153,.12); color: #159e8d; }
 .plain-note-editor-toolbar svg { width: 16px; height: 16px; }
-.plain-note-rich-editor textarea { display: block; width: 100%; min-height: 170px; padding: 14px; resize: vertical; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.65; }
+.plain-note-body-editor { display: block; width: 100%; min-height: 170px; padding: 14px; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.plain-note-body-editor:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.plain-note-body-editor > div, .plain-note-body-editor > p { margin: 0; }
+.plain-note-body-editor ul, .plain-note-body-editor ol { margin: 0; padding-left: 24px; color: var(--ink); }
+.plain-note-body-editor ul { list-style: disc; }
+.plain-note-body-editor ol { list-style: decimal; }
+.plain-note-body-editor li { color: var(--ink); }
 .plain-note-upload-section { min-width: 0; }
 .plain-note-upload-section h3 { margin: 0 0 9px; color: var(--ink); font-size: 12px; }
 .plain-note-upload-section h3 span { color: var(--muted); font-weight: 400; }
@@ -1656,7 +1662,7 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
   .plain-note-editor-dialog .plain-note-editor-toolbar { gap: 4px; padding: 6px 9px; }
   .plain-note-editor-dialog .plain-note-editor-toolbar button { width: 29px; height: 29px; }
   .plain-note-editor-dialog .plain-note-editor-toolbar svg { width: 14px; height: 14px; }
-  .plain-note-rich-editor textarea { min-height: 130px; padding: 11px; font-size: 12px; }
+  .plain-note-body-editor { min-height: 130px; padding: 11px; font-size: 12px; }
   .plain-note-upload-zone { min-height: 108px; gap: 6px; padding: 14px; }
   .plain-note-upload-zone > svg { width: 21px; height: 21px; margin-bottom: 1px; }
   .plain-note-upload-zone strong { font-size: 12px; }
