@@ -7,17 +7,19 @@ import { fmt, type MonthlyBudget, type Transaction } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
 import { AmountInput } from '@/components/ui/AmountInput'
 import { SectionTitle } from './ui'
+import { getBudgetProgress } from '@/lib/dashboard-improvements'
 
 const COMMON_EXPENSE_CATEGORIES = [
   'Food & snacks', 'Transport', 'Outings', 'Data & airtime', 'Utilities',
   'Shopping', 'Health', 'Rent', 'Other',
 ]
 
-export function BudgetManager({ budgets, transactions, month, year, onSave, onDelete, collapsed, onToggleCollapse }: {
+export function BudgetManager({ budgets, transactions, month, year, warningThreshold, onSave, onDelete, collapsed, onToggleCollapse }: {
   budgets: MonthlyBudget[]
   transactions: Transaction[]
   month: number
   year: number
+  warningThreshold: number
   onSave: (category: string, amount: number, budgetId?: string) => Promise<void>
   onDelete: (id: string) => Promise<boolean>
   collapsed: boolean
@@ -189,8 +191,10 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
         <div className="budget-list">
           {budgets.map((budget) => {
             const spent = spentByCategory.get(budget.category) ?? 0
-            const percent = Math.round((spent / budget.amount) * 100)
-            const overBudget = spent > budget.amount
+            const progress = getBudgetProgress(spent, budget.amount, warningThreshold)
+            const { percent, status } = progress
+            const overBudget = status === 'over'
+            const approachingLimit = status === 'warning'
             return (
               <article key={budget.id} className="glass-panel budget-card">
                 <div className="budget-card-heading">
@@ -198,7 +202,7 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
                     <strong>{budget.category}</strong>
                     <small>{fmt(spent)} spent of {fmt(budget.amount)}</small>
                   </div>
-                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: overBudget ? '#d878a122' : percent >= 80 ? '#f0a04b22' : '#18ad9922', color: overBudget ? '#d878a1' : percent >= 80 ? '#f0a04b' : '#18ad99', marginRight: 4 }}>{percent}%</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: overBudget ? '#d878a122' : approachingLimit ? '#f0a04b22' : '#18ad9922', color: overBudget ? '#d878a1' : approachingLimit ? '#f0a04b' : '#18ad99', marginRight: 4 }}>{percent}%</span>
                   <div className="budget-card-actions">
                     <button type="button" aria-label={`Edit ${budget.category} budget`} title="Edit budget" onClick={() => editBudget(budget)}>
                       <Pencil style={{ width: 14 }} />
@@ -213,11 +217,11 @@ export function BudgetManager({ budgets, transactions, month, year, onSave, onDe
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(percent, 100)}%` }}
                     transition={{ duration: 0.7, ease: 'easeOut' }}
-                    style={{ display: 'block', height: '100%', borderRadius: 9, background: overBudget ? '#d878a1' : percent >= 80 ? '#f0a04b' : '#18ad99' }}
+                    style={{ display: 'block', height: '100%', borderRadius: 9, background: overBudget ? '#d878a1' : approachingLimit ? '#f0a04b' : '#18ad99' }}
                   />
                 </div>
                 <small className={`budget-status ${overBudget ? 'over' : ''}`}>
-                  {overBudget ? `Over budget by ${fmt(spent - budget.amount)}` : percent >= 80 ? 'Close to your limit' : `${fmt(budget.amount - spent)} remaining`}
+                  {overBudget ? `Over budget by ${fmt(spent - budget.amount)}` : approachingLimit ? `Close to your ${warningThreshold}% alert` : `${fmt(budget.amount - spent)} remaining`}
                 </small>
               </article>
             )

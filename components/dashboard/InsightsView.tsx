@@ -8,10 +8,11 @@ import { SectionTitle, toneColors } from './ui'
 import { BudgetManager } from './BudgetManager'
 import type { MonthlyBudget } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
+import { getMonthlyExpenseComparison } from '@/lib/dashboard-improvements'
 
 const TRANSACTIONS_PER_PAGE = 10
 
-export function InsightsView({ stats, transactions, transactionSearchRequest, accounts, month, year, budgets, onSaveBudget, onDeleteBudget, collapsed, onToggleCollapse }: {
+export function InsightsView({ stats, transactions, transactionSearchRequest, accounts, month, year, budgets, budgetWarningThreshold, onSaveBudget, onDeleteBudget, collapsed, onToggleCollapse }: {
   stats: ReturnType<typeof calcStats>
   transactions: Transaction[]
   transactionSearchRequest: { id: string; nonce: number } | null
@@ -19,6 +20,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
   month: number
   year: number
   budgets: MonthlyBudget[]
+  budgetWarningThreshold: number
   onSaveBudget: (category: string, amount: number, budgetId?: string) => Promise<void>
   onDeleteBudget: (id: string) => Promise<boolean>
   collapsed: Record<string, boolean>
@@ -40,6 +42,9 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
     currentPage * TRANSACTIONS_PER_PAGE,
   )
   const net = stats.income.rawAmount - stats.expenses.rawAmount
+  const expenseComparison = getMonthlyExpenseComparison(transactions, month, year)
+  const previousMonthLabel = new Date(year, month - 1, 1).toLocaleDateString('en-NG', { month: 'long' })
+  const comparisonColor = expenseComparison.difference > 0 ? '#d878a1' : expenseComparison.difference < 0 ? '#18ad99' : 'var(--ink)'
   const categoriesCollapsed = collapsed['insights.categories'] ?? false
   const activityCollapsed = collapsed['insights.activity'] ?? true
 
@@ -70,6 +75,15 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
           <strong style={{ fontSize: 16 }}>{monthTxns.length}</strong>
           <p style={{ fontSize: 9, color: 'var(--muted)', margin: '4px 0 0' }}>this month</p>
         </div>
+        {/* <div className="glass-panel stat-card">
+          <p style={{ color: 'var(--muted)', fontSize: 10, margin: '0 0 4px' }}>Expenses vs {previousMonthLabel}</p>
+          <strong style={{ fontSize: 16, color: comparisonColor }}>{fmt(expenseComparison.current)}</strong>
+          <p style={{ fontSize: 9, color: comparisonColor, margin: '4px 0 0' }}>
+            {expenseComparison.changePercent === null
+              ? expenseComparison.current > 0 ? 'No expenses last month' : 'No expenses either month'
+              : `${expenseComparison.difference > 0 ? '+' : ''}${expenseComparison.changePercent}% · ${fmt(expenseComparison.previous)} last month`}
+          </p>
+        </div> */}
       </div>
       <section className="insights-content-section">
         <SectionTitle
@@ -130,6 +144,7 @@ export function InsightsView({ stats, transactions, transactionSearchRequest, ac
         transactions={transactions}
         month={month}
         year={year}
+        warningThreshold={budgetWarningThreshold}
         onSave={onSaveBudget}
         onDelete={onDeleteBudget}
         collapsed={collapsed['insights.budgeting'] ?? true}

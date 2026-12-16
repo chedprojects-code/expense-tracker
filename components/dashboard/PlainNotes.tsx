@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Bold, Calendar, ChevronLeft, ChevronRight, Download, Eye, FileText, GripVertical, ImagePlus, Italic, List, ListOrdered, Paperclip, Pencil, Pin, Plus, Save, StickyNote, Trash2, Upload, X } from 'lucide-react'
 import { downloadPlainNoteAttachment, downloadPlainNoteImage, getPlainNoteAttachmentUrl, getPlainNoteImageUrl, type PlainNote } from '@/lib/supabase/db'
@@ -250,6 +250,19 @@ export function PlainNotes({
     setBodyEditorHtml(markdownToEditorHtml(body))
     setBodyEditorVersion((version) => version + 1)
   }
+  const saveRecoveryDraft = useCallback((imageFiles = draftImageFiles, attachmentFiles = draftAttachmentFiles) => savePlainNoteImageDraft({
+    userId,
+    editingId: editing?.id ?? null,
+    title: draftTitle,
+    body: draftBody,
+    tags: draftTags,
+    dueDate: draftDueDate,
+    imagePaths: draftImagePaths,
+    imageFiles,
+    attachmentPaths: draftAttachmentPaths,
+    attachmentFiles,
+    savedAt: Date.now(),
+  }), [userId, editing, draftTitle, draftBody, draftTags, draftDueDate, draftImagePaths, draftImageFiles, draftAttachmentPaths, draftAttachmentFiles])
 
   useEffect(() => {
     let active = true
@@ -289,29 +302,27 @@ export function PlainNotes({
 
   useEffect(() => {
     if (!showDialog || saving) return
-    const timeout = setTimeout(() => {
-      savePlainNoteImageDraft({
-        userId,
-        editingId: editing?.id ?? null,
-        title: draftTitle,
-        body: draftBody,
-        tags: draftTags,
-        dueDate: draftDueDate,
-        imagePaths: draftImagePaths,
-        imageFiles: draftImageFiles,
-        attachmentPaths: draftAttachmentPaths,
-        attachmentFiles: draftAttachmentFiles,
-        savedAt: Date.now(),
-      }).then(() => setImageRecoveryStatus(draftImageFiles.length > 0 || draftAttachmentFiles.length > 0
+    const persistDraft = () => {
+      saveRecoveryDraft().then(() => setImageRecoveryStatus(draftImageFiles.length > 0 || draftAttachmentFiles.length > 0
         ? 'Your note and selected files are saved on this device until you finish or cancel.'
         : 'Your note draft is saved on this device until you finish or cancel.'))
         .catch((error) => {
           console.error('[savePlainNoteImageDraft]', error)
           setImageError('Could not save a recovery copy. Keep this screen open until your note is saved.')
         })
-    }, 350)
-    return () => clearTimeout(timeout)
-  }, [userId, showDialog, saving, editing, draftTitle, draftBody, draftTags, draftDueDate, draftImagePaths, draftImageFiles, draftAttachmentPaths, draftAttachmentFiles])
+    }
+    const timeout = setTimeout(persistDraft, 100)
+    const persistBeforeBackgrounding = () => {
+      if (document.visibilityState === 'hidden') persistDraft()
+    }
+    document.addEventListener('visibilitychange', persistBeforeBackgrounding)
+    window.addEventListener('pagehide', persistDraft)
+    return () => {
+      clearTimeout(timeout)
+      document.removeEventListener('visibilitychange', persistBeforeBackgrounding)
+      window.removeEventListener('pagehide', persistDraft)
+    }
+  }, [showDialog, saving, draftImageFiles, draftAttachmentFiles, saveRecoveryDraft])
 
   useEffect(() => {
     if (!previewPhotos) return
@@ -402,19 +413,6 @@ export function PlainNotes({
       setSaving(false)
     }
   }
-  const saveRecoveryDraft = (imageFiles = draftImageFiles, attachmentFiles = draftAttachmentFiles) => savePlainNoteImageDraft({
-    userId,
-    editingId: editing?.id ?? null,
-    title: draftTitle,
-    body: draftBody,
-    tags: draftTags,
-    dueDate: draftDueDate,
-    imagePaths: draftImagePaths,
-    imageFiles,
-    attachmentPaths: draftAttachmentPaths,
-    attachmentFiles,
-    savedAt: Date.now(),
-  })
   const selectImages = (files: FileList | File[] | null) => {
     if (!files) return
     const selected = Array.from(files)

@@ -17,6 +17,7 @@ export type DashboardPreferences = {
   hideLenderAmounts?: boolean
   hideGoalDetails?: boolean
   hideVaultDetails?: boolean
+  budgetWarningThreshold?: number
   collapsed?: Record<string, boolean>
 }
 
@@ -784,6 +785,18 @@ export async function getMonthlyBudgets(userId: string, monthStart: string): Pro
     .select('*')
     .eq('user_id', userId)
     .eq('month_start', monthStart)
+    .order('category')
+  throwOnSupabaseError(error)
+  return data ?? []
+}
+
+export async function getAllMonthlyBudgets(userId: string): Promise<MonthlyBudget[]> {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('monthly_budgets')
+    .select('*')
+    .eq('user_id', userId)
+    .order('month_start', { ascending: false })
     .order('category')
   throwOnSupabaseError(error)
   return data ?? []

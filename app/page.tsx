@@ -41,6 +41,7 @@ export default function Page() {
     active, setActive, dark, setDark, showBalance, setShowBalance, showSpendableBalance, setShowSpendableBalance,
     dataLoading, actionError, setActionError, actionSuccess, setActionSuccess,
     hideGoalDetails, setHideGoalDetails,
+    budgetWarningThreshold, setBudgetWarningThreshold,
     viewMonth, viewYear, viewPeriodLabel, showMonthPicker, setShowMonthPicker, shiftMonth, pickMonth, setViewPeriod,
     showNotifications, setShowNotifications, showHelp, setShowHelp,
     showCategoryDetails, setShowCategoryDetails, showSpendingFlow, setShowSpendingFlow,
@@ -69,7 +70,7 @@ export default function Page() {
     futureExpenseToPay, setFutureExpenseToPay, settleFutureExpenseAction,
     recurringTransactions, showRecurringDialog, editingRecurring, recurringDraft, setRecurringDraft,
     openRecurring, closeRecurring, saveRecurring, removeRecurring, recordRecurring,
-    monthlyBudgets, saveBudget, removeBudget, preferredAccountId,
+    monthlyBudgets, saveBudget, removeBudget, downloadBackup, preferredAccountId,
     vaultAccounts, vaultTotal, hiddenVaultTotal, toggleVaultHidden,
     searchItems,
   } = useExpenseData()
@@ -561,6 +562,7 @@ export default function Page() {
                     month={viewMonth}
                     year={viewYear}
                     budgets={monthlyBudgets}
+                    budgetWarningThreshold={budgetWarningThreshold}
                     onSaveBudget={saveBudget}
                     onDeleteBudget={removeBudget}
                     collapsed={collapsed}
@@ -582,6 +584,11 @@ export default function Page() {
                     goalPercent={goalPercent}
                     hideGoalDetails={hideGoalDetails}
                     onToggleGoalVisibility={() => setHideGoalDetails(!hideGoalDetails)}
+                    budgetWarningThreshold={budgetWarningThreshold}
+                    onSetBudgetWarningThreshold={setBudgetWarningThreshold}
+                    accounts={accounts}
+                    transactions={transactions}
+                    onDownloadBackup={downloadBackup}
                     onSignOut={signOut}
                   />
                 )}

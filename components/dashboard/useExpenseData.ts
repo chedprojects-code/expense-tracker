@@ -15,7 +15,7 @@ import {
   uploadPlainNoteAttachment, deletePlainNoteAttachment as deletePlainNoteAttachmentDb, updatePlainNoteAttachmentPaths,
   getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, unpurchaseBuyListItem,
   getRecurringTransactions, upsertRecurringTransaction, deleteRecurringTransaction, recordRecurringTransaction,
-  getMonthlyBudgets, upsertMonthlyBudget, deleteMonthlyBudget,
+  getMonthlyBudgets, getAllMonthlyBudgets, upsertMonthlyBudget, deleteMonthlyBudget,
   calcStats, buildChartPaths,
   applyDailyInterest,
   updateNotesSortOrder, updatePlainNotesSortOrder, updateBuyListSortOrder,
@@ -32,6 +32,8 @@ import type { GoalDraft, LenderDraft, DebtDraft, FutureExpenseDraft, DashboardSe
 import { createClient } from '@/lib/supabase/client'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { formatLocalDate } from '@/lib/date-utils'
+import { createJsonBackup } from '@/lib/dashboard-improvements'
+import { downloadFile } from '@/lib/download-file'
 import { useConfirmDelete } from '@/components/ui/ConfirmDeleteProvider'
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
@@ -69,6 +71,7 @@ export function useExpenseData() {
   const [hideLenderAmounts, setHideLenderAmountsLocal] = useLocalStorage('pref:hideLenderAmounts', false)
   const [hideGoalDetails, setHideGoalDetailsLocal] = useLocalStorage('pref:hideGoalDetails', true)
   const [hideVaultDetails, setHideVaultDetailsLocal] = useLocalStorage('pref:hideVaultDetails', true)
+  const [budgetWarningThreshold, setBudgetWarningThresholdLocal] = useLocalStorage('pref:budgetWarningThreshold', 80)
   const [collapsed, setCollapsed] = useLocalStorage<Record<string, boolean>>('pref:collapsed', {})
   const [excludedAccounts, setExcludedAccounts] = useLocalStorage<string[]>('pref:excludedAccounts', [])
   const [excludedLenders, setExcludedLenders] = useLocalStorage<string[]>('pref:excludedLenders', [])
@@ -108,6 +111,11 @@ export function useExpenseData() {
     setHideVaultDetailsLocal(value)
     void persistPreferences({ hideVaultDetails: value })
   }, [persistPreferences, setHideVaultDetailsLocal])
+  const setBudgetWarningThreshold = useCallback((value: number) => {
+    if (![70, 80, 90].includes(value)) return
+    setBudgetWarningThresholdLocal(value)
+    void persistPreferences({ budgetWarningThreshold: value })
+  }, [persistPreferences, setBudgetWarningThresholdLocal])
 
   const applyDashboardPreferences = useCallback((preferences: DashboardPreferences) => {
     if (typeof preferences.showBalance === 'boolean') setShowBalanceLocal(preferences.showBalance)
@@ -116,6 +124,9 @@ export function useExpenseData() {
     if (typeof preferences.hideLenderAmounts === 'boolean') setHideLenderAmountsLocal(preferences.hideLenderAmounts)
     if (typeof preferences.hideGoalDetails === 'boolean') setHideGoalDetailsLocal(preferences.hideGoalDetails)
     if (typeof preferences.hideVaultDetails === 'boolean') setHideVaultDetailsLocal(preferences.hideVaultDetails)
+    if (preferences.budgetWarningThreshold === 70 || preferences.budgetWarningThreshold === 80 || preferences.budgetWarningThreshold === 90) {
+      setBudgetWarningThresholdLocal(preferences.budgetWarningThreshold)
+    }
 
     const hiddenAccounts = preferences.hiddenAccountAmounts
     if (hiddenAccounts && typeof hiddenAccounts === 'object' && !Array.isArray(hiddenAccounts)) {
@@ -131,7 +142,7 @@ export function useExpenseData() {
   }, [
     setShowBalanceLocal, setShowSpendableBalanceLocal, setHideAccountAmountsLocal,
     setHideLenderAmountsLocal, setHideGoalDetailsLocal, setHideVaultDetailsLocal,
-    setHiddenAccountAmounts, setCollapsed,
+    setBudgetWarningThresholdLocal, setHiddenAccountAmounts, setCollapsed,
   ])
   const preferencesSnapshotRef = useRef<DashboardPreferences>({})
   preferencesSnapshotRef.current = {
@@ -142,6 +153,7 @@ export function useExpenseData() {
     hideLenderAmounts,
     hideGoalDetails,
     hideVaultDetails,
+    budgetWarningThreshold,
     collapsed,
   }
 
@@ -252,6 +264,7 @@ export function useExpenseData() {
   const [futureExpenses, setFutureExpenses] = useState<FutureExpense[]>([])
   const [recurringTransactions, setRecurringTransactions] = useState<RecurringTransaction[]>([])
   const [monthlyBudgets, setMonthlyBudgets] = useState<MonthlyBudget[]>([])
+  const [allMonthlyBudgets, setAllMonthlyBudgets] = useState<MonthlyBudget[]>([])
   const [preferredAccountId, setPreferredAccountId] = useLocalStorage('pref:lastAccountId', '')
   const [showRecurringDialog, setShowRecurringDialog] = useState(false)
   const [editingRecurring, setEditingRecurring] = useState<RecurringTransaction | null>(null)
@@ -262,7 +275,7 @@ export function useExpenseData() {
     if (!user) return
     setDataLoading(true)
     try {
-      const [p, a, t, n, g, notifs, lnds, ds, fe, pn, bl, recurring] = await Promise.all([
+      const [p, a, t, n, g, notifs, lnds, ds, fe, pn, bl, recurring, budgetHistory] = await Promise.all([
         getProfile(user.id),
         getAccounts(user.id),
         getTransactions(user.id),
@@ -275,6 +288,7 @@ export function useExpenseData() {
         getPlainNotes(user.id),
         getBuyListItems(user.id),
         getRecurringTransactions(user.id),
+        getAllMonthlyBudgets(user.id),
       ])
       setProfile(p)
       if (p) {
@@ -299,6 +313,7 @@ export function useExpenseData() {
       setPlainNotes(pn)
       setBuyListItems(bl)
       setRecurringTransactions(recurring)
+      setAllMonthlyBudgets(budgetHistory)
       if (p) setProfileDraft(createProfileDraft(p))
       if (g) setGoalDraft(createGoalDraft(g))
     } catch (err) {
@@ -388,7 +403,12 @@ export function useExpenseData() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'recurring_transactions', filter: `user_id=eq.${user.id}` }, () => refreshRecurringTransactions())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'monthly_budgets', filter: `user_id=eq.${user.id}` }, () => {
         const monthStart = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`
-        getMonthlyBudgets(user.id, monthStart).then(setMonthlyBudgets).catch((err) => console.error('[refreshBudgets]', err))
+        Promise.all([getMonthlyBudgets(user.id, monthStart), getAllMonthlyBudgets(user.id)])
+          .then(([currentBudgets, budgetHistory]) => {
+            setMonthlyBudgets(currentBudgets)
+            setAllMonthlyBudgets(budgetHistory)
+          })
+          .catch((err) => console.error('[refreshBudgets]', err))
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
@@ -1112,6 +1132,10 @@ export function useExpenseData() {
         ...prev.filter((budget) => budget.id !== saved.id && budget.category !== category),
         saved,
       ].sort((a, b) => a.category.localeCompare(b.category)))
+      setAllMonthlyBudgets((prev) => [
+        ...prev.filter((budget) => budget.id !== saved.id && !(budget.month_start === monthStart && budget.category === category)),
+        saved,
+      ].sort((a, b) => b.month_start.localeCompare(a.month_start) || a.category.localeCompare(b.category)))
       announceSuccess('Budget saved.')
     } catch (err) {
       console.error('[saveBudget]', err)
@@ -1124,6 +1148,7 @@ export function useExpenseData() {
     try {
       await deleteMonthlyBudget(id)
       setMonthlyBudgets((prev) => prev.filter((budget) => budget.id !== id))
+      setAllMonthlyBudgets((prev) => prev.filter((budget) => budget.id !== id))
       announceSuccess('Budget deleted.')
       return true
     } catch (err) {
@@ -1133,6 +1158,31 @@ export function useExpenseData() {
       throw new Error(message)
     }
   }, [announceSuccess])
+
+  const downloadBackup = useCallback(() => {
+    if (!user) throw new Error('Sign in before creating a backup.')
+    const exportedAt = new Date().toISOString()
+    const backup = createJsonBackup({
+      profile,
+      preferences: preferencesSnapshotRef.current,
+      excludedAccounts,
+      excludedLenders,
+      hiddenLenders,
+      excludedDebts,
+      accounts,
+      transactions,
+      financialNotes: notes,
+      savingsGoal: goal,
+      lenders,
+      debts,
+      futureExpenses,
+      plainNotes,
+      buyListItems,
+      recurringTransactions,
+      monthlyBudgets: allMonthlyBudgets,
+    }, exportedAt)
+    downloadFile(backup, `expense-tracker-backup-${exportedAt.slice(0, 10)}.json`, 'application/json')
+  }, [user, profile, excludedAccounts, excludedLenders, hiddenLenders, excludedDebts, accounts, transactions, notes, goal, lenders, debts, futureExpenses, plainNotes, buyListItems, recurringTransactions, allMonthlyBudgets])
 
   // ── Plain Notes CRUD ──────────────────────────────────────────────────────────────
   const savePlainNote = useCallback(async (
@@ -1382,6 +1432,7 @@ export function useExpenseData() {
     hideAccountAmounts, setHideAccountAmounts, hiddenAccountAmounts, toggleHideAccountAmount,
     hideGoalDetails, setHideGoalDetails,
     hideVaultDetails, setHideVaultDetails,
+    budgetWarningThreshold, setBudgetWarningThreshold,
     preferredAccountId,
     hideLenderAmounts, setHideLenderAmounts,
     collapsed, toggleCollapse,
@@ -1411,7 +1462,7 @@ export function useExpenseData() {
     recurringTransactions, showRecurringDialog, editingRecurring, recurringDraft, setRecurringDraft,
     openRecurring, closeRecurring, saveRecurring, removeRecurring, recordRecurring,
     // monthly budgets
-    monthlyBudgets, saveBudget, removeBudget,
+    monthlyBudgets, saveBudget, removeBudget, downloadBackup,
     // vault
     vaultAccounts, vaultTotal, hiddenVaultTotal, toggleVaultHidden,
     // search
