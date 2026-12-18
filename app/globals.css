@@ -2503,9 +2503,19 @@ select option {
   font-size: 15px;
 }
 
+.vault-pin-gate h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
 .vault-pin-gate p {
   color: var(--muted);
   font-size: 10px;
+}
+
+.plan-pin-gate {
+  margin: 12px 0;
+  max-width: none;
 }
 
 .vault-pin-gate label,

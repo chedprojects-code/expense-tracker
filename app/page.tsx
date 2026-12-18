@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { fmt } from '@/lib/supabase/db'
+import { fmt, getVaultPinStatus, verifyVaultPin } from '@/lib/supabase/db'
 import { parseLocalDate } from '@/lib/date-utils'
 import {
   NoteDialog, AccountDialog, TxDialog, LenderDialog, LenderRepaymentDialog, FutureExpenseDialog,
@@ -32,7 +32,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, ChevronDown, CircleMinus, CirclePlus,
   CreditCard, Eye, EyeOff, Pencil, Target, Trash2,
-  TrendingUp, WalletCards, Shield, ShieldCheck, ShieldOff,
+  TrendingUp, WalletCards, Shield, ShieldCheck, ShieldOff, KeyRound,
 } from 'lucide-react'
 
 export default function Page() {
@@ -81,9 +81,55 @@ export default function Page() {
   const [buyTab, setBuyTab] = useState<'need' | 'want'>('need')
   const [noteSearchFilters, setNoteSearchFilters] = useState<NoteSearchFilters>(DEFAULT_NOTE_SEARCH_FILTERS)
   const [transactionSearchRequest, setTransactionSearchRequest] = useState<{ id: string; nonce: number } | null>(null)
+  const [planPinConfigured, setPlanPinConfigured] = useState<boolean | null>(null)
+  const [planUnlocked, setPlanUnlocked] = useState(false)
+  const [planPin, setPlanPin] = useState('')
+  const [planPinError, setPlanPinError] = useState('')
+  const [planPinBusy, setPlanPinBusy] = useState(false)
+  const [planPinCheckAttempt, setPlanPinCheckAttempt] = useState(0)
 
   useEffect(() => { if (actionError) { pushToast({ message: actionError, type: 'error' }); setActionError('') } }, [actionError, setActionError])
   useEffect(() => { if (actionSuccess) { pushToast({ message: actionSuccess, type: 'success' }); setActionSuccess('') } }, [actionSuccess, setActionSuccess])
+  useEffect(() => {
+    if (active !== 'Home') {
+      setPlanUnlocked(false)
+      setPlanPin('')
+      return
+    }
+
+    let requestActive = true
+    setPlanPinConfigured(null)
+    setPlanPinError('')
+    getVaultPinStatus()
+      .then((configured) => { if (requestActive) setPlanPinConfigured(configured) })
+      .catch((error: unknown) => {
+        console.error('[getVaultPinStatus:plan]', error)
+        if (requestActive) {
+          setPlanPinConfigured(null)
+          setPlanPinError('Could not check Vault PIN access. Check the Supabase setup, then retry.')
+        }
+      })
+    return () => { requestActive = false }
+  }, [active, planPinCheckAttempt])
+
+  const unlockPlan = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setPlanPinBusy(true)
+    setPlanPinError('')
+    try {
+      if (!await verifyVaultPin(planPin)) {
+        setPlanPinError('Incorrect PIN, or access is temporarily locked after too many attempts.')
+        return
+      }
+      setPlanUnlocked(true)
+      setPlanPin('')
+    } catch (error) {
+      console.error('[unlockPlan]', error)
+      setPlanPinError(error instanceof Error ? error.message : 'Could not unlock Your Plan.')
+    } finally {
+      setPlanPinBusy(false)
+    }
+  }
 
   const handleSelectSearchResult = (item: DashboardSearchItem) => {
     const sectionMap: Record<string, string> = {
@@ -449,6 +495,15 @@ export default function Page() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <button
                           className="icon-button"
+                          onClick={() => { setPlanUnlocked(false); setPlanPin(''); setPlanPinError('') }}
+                          aria-label={planUnlocked ? 'Lock Your Plan' : 'Your Plan is locked'}
+                          title={planUnlocked ? 'Lock Your Plan' : 'Your Plan is PIN protected'}
+                          disabled={!planUnlocked}
+                        >
+                          <KeyRound style={{ width: 13 }} />
+                        </button>
+                        <button
+                          className="icon-button"
                           onClick={() => setHideGoalDetails(!hideGoalDetails)}
                           aria-label={hideGoalDetails ? 'Reveal savings goal details' : 'Hide savings goal details'}
                           aria-pressed={!hideGoalDetails}
@@ -464,7 +519,49 @@ export default function Page() {
                   />
                   <AnimatePresence initial={false}>
                     {!collapsed['savings-goal'] && <motion.div key="savings-goal" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} style={{ overflow: 'hidden' }}>
-                      {goal ? (
+                      {!planUnlocked ? (
+                        planPinConfigured === null ? (
+                          <div className="glass-panel plan-pin-gate vault-pin-gate">
+                            <KeyRound />
+                            <p>{planPinError || 'Checking Vault PIN access…'}</p>
+                            {planPinError && (
+                              <button type="button" className="text-button" onClick={() => setPlanPinCheckAttempt((attempt) => attempt + 1)}>
+                                Retry
+                              </button>
+                            )}
+                          </div>
+                        ) : !planPinConfigured ? (
+                          <div className="glass-panel plan-pin-gate vault-pin-gate">
+                            <KeyRound />
+                            <p>Set up a Vault PIN to protect Your Plan.</p>
+                            <button type="button" className="text-button" onClick={() => setActive('Vault')}>
+                              Set up PIN in Vault
+                            </button>
+                          </div>
+                        ) : (
+                          <form className="glass-panel plan-pin-gate vault-pin-gate" onSubmit={(event) => void unlockPlan(event)}>
+                            <KeyRound />
+                            <h3>Your Plan is locked</h3>
+                            <p>Enter your 4-digit Vault PIN to view your savings goal.</p>
+                            <input
+                              required
+                              type="password"
+                              inputMode="numeric"
+                              pattern="[0-9]{4}"
+                              minLength={4}
+                              maxLength={4}
+                              autoComplete="current-password"
+                              aria-label="Vault PIN"
+                              value={planPin}
+                              onChange={(event) => setPlanPin(event.target.value.replace(/\D/g, '').slice(0, 4))}
+                            />
+                            {planPinError && <p role="alert" className="vault-pin-error">{planPinError}</p>}
+                            <button className="primary-button" type="submit" disabled={planPinBusy || planPin.length !== 4}>
+                              {planPinBusy ? 'Please wait…' : 'Unlock Your Plan'}
+                            </button>
+                          </form>
+                        )
+                      ) : goal ? (
                         <section className="glass-panel goal-card " style={{ cursor: 'pointer' }} onClick={() => setActive('Settings')} >
                           <div className="goal-icon"><Target /></div>
                           <div className={`goal-private-content${hideGoalDetails ? ' is-hidden' : ''}`} aria-hidden={hideGoalDetails} inert={hideGoalDetails}>
