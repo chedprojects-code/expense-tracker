@@ -20,8 +20,8 @@ export function BuyListItems({
   onDelete: (id: string) => Promise<void>
   onReorder: (reordered: BuyListItem[]) => void
 }) {
-  const total = items.reduce((sum, i) => sum + (i.price ?? 0), 0)
-  const boughtTotal = items.filter((i) => i.bought).reduce((sum, i) => sum + (i.price ?? 0), 0)
+  const remainingTotal = items.filter((item) => !item.bought).reduce((sum, item) => sum + (item.price ?? 0), 0)
+  const boughtTotal = items.filter((item) => item.bought && !item.purchase_recorded_without_amount).reduce((sum, item) => sum + (item.price ?? 0), 0)
   const displayItems = [...items].sort((a, b) => Number(a.bought) - Number(b.bought) || a.sort_order - b.sort_order)
   const reorderItems = (reordered: BuyListItem[]) => {
     onReorder([...reordered.filter((item) => !item.bought), ...reordered.filter((item) => item.bought)])
@@ -41,7 +41,7 @@ export function BuyListItems({
         <div className="buy-totals glass-panel">
           <div className="buy-totals-row">
             <span className="eyebrow">LEFT TO SPEND</span>
-            <strong style={{ color: '#18ad99' }}>{total > 0 ? fmt(total - boughtTotal) : '—'}</strong>
+            <strong style={{ color: '#18ad99' }}>{remainingTotal > 0 ? fmt(remainingTotal) : '—'}</strong>
           </div>
           <div className="buy-totals-row">
             <span className="eyebrow">BOUGHT</span>
@@ -82,7 +82,9 @@ export function BuyListItems({
               </button>
               <div className="buy-info">
                 <span className="buy-title">{item.quantity > 1 ? `${item.quantity} × ` : ''}{item.title}</span>
-                {item.price != null && <span className="buy-price">{fmt(item.price)}</span>}
+                {item.purchase_recorded_without_amount
+                  ? <span className="buy-price">Included in expenses</span>
+                  : item.price != null && <span className="buy-price">{fmt(item.price)}</span>}
               </div>
               <div className="buy-item-actions">
                 <button className="buy-position-button" aria-label={`Move ${item.title} up`} title="Move up" disabled={index === 0 || displayItems[index - 1].bought !== item.bought} onClick={() => moveItem(index, -1)}><ArrowUp /></button>

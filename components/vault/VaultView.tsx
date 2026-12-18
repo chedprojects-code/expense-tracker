@@ -1,8 +1,9 @@
 'use client'
 
+import { useEffect, useState, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeOff, Pencil, Plus, Shield, ShieldCheck, ShieldOff, Trash2, Lock, Unlock } from 'lucide-react'
-import { fmt, type Account } from '@/lib/supabase/db'
+import { Eye, EyeOff, Pencil, Plus, Shield, ShieldCheck, ShieldOff, Trash2, Lock, Unlock, KeyRound } from 'lucide-react'
+import { fmt, getVaultPinStatus, removeVaultPin, setVaultPin, verifyVaultPin, type Account } from '@/lib/supabase/db'
 import { SectionTitle } from '@/components/dashboard/ui'
 import { getLocalBankLogoUrl, isAccountImage } from '@/lib/bank-logos'
 
@@ -33,6 +34,134 @@ export function VaultView({
   onEdit,
   onDelete,
 }: VaultViewProps) {
+  const [pinConfigured, setPinConfigured] = useState<boolean | null>(null)
+  const [unlocked, setUnlocked] = useState(false)
+  const [pin, setPin] = useState('')
+  const [currentPin, setCurrentPin] = useState('')
+  const [newPin, setNewPin] = useState('')
+  const [confirmPin, setConfirmPin] = useState('')
+  const [managingPin, setManagingPin] = useState(false)
+  const [pinBusy, setPinBusy] = useState(false)
+  const [pinError, setPinError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getVaultPinStatus()
+      .then((configured) => { if (active) setPinConfigured(configured) })
+      .catch((error: unknown) => {
+        console.error('[getVaultPinStatus]', error)
+        if (active) setPinError('Could not check your Vault PIN. Please try again.')
+      })
+    return () => { active = false }
+  }, [])
+
+  const unlockVault = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setPinBusy(true)
+    setPinError('')
+    try {
+      if (pinConfigured) {
+        if (!await verifyVaultPin(pin)) {
+          setPinError('Incorrect PIN, or access is temporarily locked after too many attempts.')
+          return
+        }
+      } else {
+        if (pin !== confirmPin) {
+          setPinError('The PINs do not match.')
+          return
+        }
+        await setVaultPin(pin)
+        setPinConfigured(true)
+      }
+      setUnlocked(true)
+      setPin('')
+      setConfirmPin('')
+    } catch (error) {
+      console.error('[unlockVault]', error)
+      setPinError(error instanceof Error ? error.message : 'Could not unlock the Vault.')
+    } finally {
+      setPinBusy(false)
+    }
+  }
+
+  const updatePin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (newPin !== confirmPin) {
+      setPinError('The new PINs do not match.')
+      return
+    }
+    setPinBusy(true)
+    setPinError('')
+    try {
+      await setVaultPin(newPin, currentPin)
+      setCurrentPin('')
+      setNewPin('')
+      setConfirmPin('')
+      setManagingPin(false)
+    } catch (error) {
+      console.error('[updateVaultPin]', error)
+      setPinError(error instanceof Error ? error.message : 'Could not update the Vault PIN.')
+    } finally {
+      setPinBusy(false)
+    }
+  }
+
+  const disablePin = async () => {
+    setPinBusy(true)
+    setPinError('')
+    try {
+      await removeVaultPin(currentPin)
+      setPinConfigured(false)
+      setUnlocked(false)
+      setCurrentPin('')
+      setManagingPin(false)
+    } catch (error) {
+      console.error('[removeVaultPin]', error)
+      setPinError(error instanceof Error ? error.message : 'Could not remove the Vault PIN.')
+    } finally {
+      setPinBusy(false)
+    }
+  }
+
+  if (pinConfigured === null || pinError.startsWith('Could not check')) {
+    return (
+      <section className="notes-page">
+        <SectionTitle eyebrow="VAULT" title="" />
+        <div className="glass-panel vault-pin-gate">
+          <KeyRound />
+          <p>{pinConfigured === null ? 'Checking Vault access…' : pinError}</p>
+        </div>
+      </section>
+    )
+  }
+
+  if (!unlocked) {
+    return (
+      <section className="notes-page">
+        <SectionTitle eyebrow="VAULT" title="" />
+        <form className="glass-panel vault-pin-gate" onSubmit={(event) => void unlockVault(event)}>
+          <KeyRound />
+          <h2>{pinConfigured ? 'Vault is locked' : 'Set up your Vault PIN'}</h2>
+          <p>{pinConfigured ? 'Enter your 4-digit PIN to view your vault.' : 'Create a 4-digit PIN to protect your vault on this account.'}</p>
+          <label>
+            {pinConfigured ? '4-digit PIN' : 'Create 4-digit PIN'}
+            <input required type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+          </label>
+          {!pinConfigured && (
+            <label>
+              Confirm PIN
+              <input required type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+            </label>
+          )}
+          {pinError && <p role="alert" className="vault-pin-error">{pinError}</p>}
+          <button className="primary-button" type="submit" disabled={pinBusy || pin.length !== 4 || (!pinConfigured && confirmPin.length !== 4)}>
+            {pinBusy ? 'Please wait…' : pinConfigured ? 'Unlock Vault' : 'Save PIN and unlock'}
+          </button>
+        </form>
+      </section>
+    )
+  }
+
   const vaultRevealed = !hideVaultDetails
   const vaultAccounts = accounts.filter((a) => a.is_vault)
   const total = vaultAccounts.reduce((s, a) => s + a.balance, 0)
@@ -43,6 +172,14 @@ export function VaultView({
         title=""
         action={
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <button
+              className="icon-button"
+              onClick={() => { setManagingPin((value) => !value); setPinError('') }}
+              aria-label="Manage Vault PIN"
+              title="Manage Vault PIN"
+            >
+              <KeyRound style={{ width: 13 }} />
+            </button>
             <button
               className="icon-button"
               onClick={onToggleHideAmounts}
@@ -67,6 +204,27 @@ export function VaultView({
           </div>
         }
       />
+
+      {managingPin && (
+        <form className="glass-panel vault-pin-manager" onSubmit={(event) => void updatePin(event)}>
+          <p className="eyebrow">VAULT SECURITY</p>
+          <strong>Change your 4-digit PIN</strong>
+          <label>Current PIN
+            <input required type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="current-password" value={currentPin} onChange={(event) => setCurrentPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+          </label>
+          <label>New PIN
+            <input required type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+          </label>
+          <label>Confirm new PIN
+            <input required type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} autoComplete="new-password" value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+          </label>
+          {pinError && <p role="alert" className="vault-pin-error">{pinError}</p>}
+          <div className="vault-pin-actions">
+            <button type="submit" disabled={pinBusy || currentPin.length !== 4 || newPin.length !== 4 || confirmPin.length !== 4}>Save new PIN</button>
+            <button type="button" disabled={pinBusy || currentPin.length !== 4} onClick={() => void disablePin()}>Remove PIN</button>
+          </div>
+        </form>
+      )}
 
       <div className={`vault-private-area${vaultRevealed || vaultAccounts.length === 0 ? ' is-revealed' : ''}`}>
         <div className="vault-private-content" aria-hidden={vaultAccounts.length > 0 && !vaultRevealed}>

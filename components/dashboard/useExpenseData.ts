@@ -13,7 +13,7 @@ import {
   getPlainNotes, upsertPlainNote, deletePlainNote, updatePlainNoteFlags,
   uploadPlainNoteImage, deletePlainNoteImage as deletePlainNoteImageDb, updatePlainNoteImagePaths,
   uploadPlainNoteAttachment, deletePlainNoteAttachment as deletePlainNoteAttachmentDb, updatePlainNoteAttachmentPaths,
-  getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, unpurchaseBuyListItem,
+  getBuyListItems, insertBuyListItem, updateBuyListItem, deleteBuyListItem, purchaseBuyListItem, markBuyListItemPurchased, unpurchaseBuyListItem,
   getRecurringTransactions, upsertRecurringTransaction, deleteRecurringTransaction, recordRecurringTransaction,
   getMonthlyBudgets, getAllMonthlyBudgets, upsertMonthlyBudget, deleteMonthlyBudget,
   calcStats, buildChartPaths,
@@ -971,7 +971,7 @@ export function useExpenseData() {
       return
     }
     try {
-      const saved = await insertBuyListItem({ user_id: user.id, title, category, price, quantity, bought: false, bought_at: null, sort_order: buyListItems.length })
+      const saved = await insertBuyListItem({ user_id: user.id, title, category, price, quantity, bought: false, bought_at: null, purchase_recorded_without_amount: false, sort_order: buyListItems.length })
       setBuyListItems((prev) => [...prev, saved])
       announceSuccess('Item added to your list.')
     } catch (err) {
@@ -984,7 +984,7 @@ export function useExpenseData() {
     try {
       if (bought) {
         await unpurchaseBuyListItem(id)
-        setBuyListItems((prev) => prev.map((item) => item.id === id ? { ...item, bought: false, bought_at: null } : item))
+        setBuyListItems((prev) => prev.map((item) => item.id === id ? { ...item, bought: false, bought_at: null, purchase_recorded_without_amount: false } : item))
         await refreshAccounts()
         await refreshTransactions()
         announceSuccess('Item marked as not purchased.')
@@ -998,20 +998,23 @@ export function useExpenseData() {
     }
   }, [buyListItems, refreshAccounts, refreshTransactions, announceSuccess])
 
-  const saveBuyListPurchase = useCallback(async (amount: number, accountId: string | null) => {
+  const saveBuyListPurchase = useCallback(async (amount: number | null, accountId: string | null) => {
     if (!purchaseItem) return
     try {
-      const transaction = await purchaseBuyListItem(purchaseItem.id, amount, accountId)
+      const transaction = amount === null
+        ? null
+        : await purchaseBuyListItem(purchaseItem.id, amount, accountId)
+      if (amount === null) await markBuyListItemPurchased(purchaseItem.id)
       setBuyListItems((prev) => prev.map((item) => item.id === purchaseItem.id
-        ? { ...item, bought: true, bought_at: new Date().toISOString() }
+        ? { ...item, price: amount === null ? item.price : amount, bought: true, bought_at: new Date().toISOString(), purchase_recorded_without_amount: amount === null }
         : item))
-      setTransactions((prev) => [transaction, ...prev])
+      if (transaction) setTransactions((prev) => [transaction, ...prev])
       setPurchaseItem(null)
-      if (accountId) {
+      if (accountId && transaction) {
         setPreferredAccountId(accountId)
         await refreshAccounts()
       }
-      announceSuccess('Purchase recorded.')
+      announceSuccess(amount === null ? 'Item marked as purchased without recording another expense.' : 'Purchase recorded.')
     } catch (err) {
       console.error('[saveBuyListPurchase]', err)
       setActionError(err instanceof Error ? err.message : 'Could not record this purchase.')

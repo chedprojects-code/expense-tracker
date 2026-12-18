@@ -279,11 +279,12 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
   item: BuyListItem | null
   accounts: Account[]
   initialAccountId: string
-  onSave: (amount: number, accountId: string | null) => Promise<void>
+  onSave: (amount: number | null, accountId: string | null) => Promise<void>
   onClose: () => void
 }) {
   const [amount, setAmount] = useState('')
   const [accountId, setAccountId] = useState('')
+  const [alreadyRecorded, setAlreadyRecorded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -291,6 +292,7 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
     if (!open) return
     setAmount('')
     setAccountId(initialAccountId)
+    setAlreadyRecorded(false)
     setError('')
   }, [open, item?.id, initialAccountId])
 
@@ -298,6 +300,18 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (alreadyRecorded) {
+      setSaving(true)
+      setError('')
+      try {
+        await onSave(null, null)
+      } catch (saveError) {
+        setError(saveError instanceof Error ? saveError.message : 'Could not record this purchase.')
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
     const parsedAmount = Number(amount)
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError('Enter the amount you actually paid.')
@@ -320,18 +334,26 @@ export function PurchaseDialog({ open, item, accounts, initialAccountId, onSave,
         <button type="button" className="close-button" onClick={onClose}><X /></button>
         <p className="eyebrow">RECORD PURCHASE</p>
         <h2>{item.title}</h2>
-        <label>Actual amount paid (NGN)
-          <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} placeholder="Enter actual amount" />
+        <label className="purchase-already-recorded">
+          <input type="checkbox" checked={alreadyRecorded} onChange={(event) => setAlreadyRecorded(event.target.checked)} />
+          <span>Already included in another expense</span>
         </label>
-        {item.price != null && <p style={{ color: 'var(--muted)', fontSize: 10 }}>Planned estimate: {fmt(item.price)}. Enter the amount you actually paid.</p>}
-        <label>Paid from
-          <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Unassigned — no balance change</option>
-            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
-        </label>
+        {!alreadyRecorded && (
+          <>
+            <label>Actual amount paid (NGN)
+              <AmountInput required min={0.01} step={0.01} value={amount} onValueChange={setAmount} placeholder="Enter actual amount" />
+            </label>
+            {item.price != null && <p style={{ color: 'var(--muted)', fontSize: 10 }}>Planned estimate: {fmt(item.price)}. Enter the amount you actually paid.</p>}
+            <label>Paid from
+              <select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                <option value="">Unassigned — no balance change</option>
+                {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </select>
+            </label>
+          </>
+        )}
         {error && <p role="alert" style={{ color: '#c44', fontSize: 11 }}>{error}</p>}
-        <button className="primary-button  border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.2rem' }} type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : 'Save purchase'}</button>
+        <button className="primary-button  border-[0.5px] border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.06)] rounded-xl "  style={{ padding: '.2rem' }} type="submit" disabled={saving}><Save /> {saving ? 'Saving…' : alreadyRecorded ? 'Mark as purchased' : 'Save purchase'}</button>
       </motion.form>
     </motion.div>
   )

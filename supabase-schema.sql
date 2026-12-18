@@ -333,6 +333,7 @@ alter table buy_list_items add column if not exists price numeric;
 alter table buy_list_items add column if not exists quantity integer not null default 1;
 alter table buy_list_items add column if not exists sort_order integer not null default 0;
 alter table buy_list_items add column if not exists bought_at timestamptz;
+alter table buy_list_items add column if not exists purchase_recorded_without_amount boolean not null default false;
 
 -- Transactions drive account balances from this point forward. Existing
 -- balances remain the starting balances; historical transactions stay unlinked.
@@ -556,7 +557,8 @@ begin
   end if;
 
   if v_tx.buy_list_item_id is not null then
-    update public.buy_list_items set bought = false, bought_at = null
+    update public.buy_list_items
+      set bought = false, bought_at = null, purchase_recorded_without_amount = false
       where id = v_tx.buy_list_item_id and user_id = auth.uid();
   end if;
   update public.future_expenses set paid_at = null, paid_transaction_id = null
@@ -589,9 +591,26 @@ begin
     gen_random_uuid(), 'expense', p_amount, v_item.category,
     v_item.title, current_date, p_account_id, null, p_item_id, null
   );
-  update public.buy_list_items set bought = true, bought_at = now(), price = p_amount
+  update public.buy_list_items
+    set bought = true, bought_at = now(), price = p_amount, purchase_recorded_without_amount = false
     where id = p_item_id and user_id = auth.uid();
   return v_tx;
+end;
+$$;
+
+create or replace function public.mark_buy_list_item_purchased(p_item_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.buy_list_items
+    set bought = true, bought_at = now(), purchase_recorded_without_amount = true
+    where id = p_item_id and user_id = auth.uid() and not bought;
+  if not found then
+    raise exception 'This buy-list item is already purchased or no longer available';
+  end if;
 end;
 $$;
 
@@ -969,6 +988,149 @@ drop policy if exists "Users can manage their own debts" on debts;
 create policy "Users can manage their own debts" on debts
   for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- A Vault PIN is stored as a password hash and can only be accessed via RPCs.
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.vault_access_pins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  pin_hash text not null,
+  failed_attempts integer not null default 0,
+  locked_until timestamptz
+);
+
+alter table public.vault_access_pins enable row level security;
+revoke all on public.vault_access_pins from anon, authenticated;
+
+create or replace function public.is_vault_pin_set()
+returns boolean
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.vault_access_pins where user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.verify_vault_pin(p_pin text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_record public.vault_access_pins%rowtype;
+begin
+  if auth.uid() is null or p_pin !~ '^[0-9]{4}$' then
+    return false;
+  end if;
+
+  select * into v_record from public.vault_access_pins
+    where user_id = auth.uid() for update;
+  if not found or v_record.locked_until > now() then
+    return false;
+  end if;
+
+  if crypt(p_pin, v_record.pin_hash) = v_record.pin_hash then
+    update public.vault_access_pins
+      set failed_attempts = 0, locked_until = null
+      where user_id = auth.uid();
+    return true;
+  end if;
+
+  update public.vault_access_pins
+    set failed_attempts = failed_attempts + 1,
+        locked_until = case when failed_attempts >= 4 then now() + interval '15 minutes' else null end
+    where user_id = auth.uid();
+  return false;
+end;
+$$;
+
+create or replace function public.set_vault_pin(p_pin text, p_current_pin text default null)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_record public.vault_access_pins%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required to set a Vault PIN.';
+  end if;
+  if p_pin !~ '^[0-9]{4}$' then
+    raise exception 'Vault PIN must contain exactly four digits.';
+  end if;
+
+  select * into v_record from public.vault_access_pins
+    where user_id = auth.uid() for update;
+  if found then
+    if v_record.locked_until > now() then
+      return false;
+    end if;
+    if p_current_pin is null or p_current_pin !~ '^[0-9]{4}$'
+       or crypt(p_current_pin, v_record.pin_hash) <> v_record.pin_hash then
+      update public.vault_access_pins
+        set failed_attempts = failed_attempts + 1,
+            locked_until = case when failed_attempts >= 4 then now() + interval '15 minutes' else null end
+        where user_id = auth.uid();
+      return false;
+    end if;
+    update public.vault_access_pins
+      set pin_hash = crypt(p_pin, gen_salt('bf', 10)),
+          failed_attempts = 0, locked_until = null
+      where user_id = auth.uid();
+  else
+    insert into public.vault_access_pins (user_id, pin_hash)
+      values (auth.uid(), crypt(p_pin, gen_salt('bf', 10)));
+  end if;
+  return true;
+end;
+$$;
+
+create or replace function public.remove_vault_pin(p_current_pin text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_record public.vault_access_pins%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required to remove a Vault PIN.';
+  end if;
+
+  select * into v_record from public.vault_access_pins
+    where user_id = auth.uid() for update;
+  if not found or v_record.locked_until > now() then
+    return false;
+  end if;
+  if p_current_pin is null or p_current_pin !~ '^[0-9]{4}$'
+     or crypt(p_current_pin, v_record.pin_hash) <> v_record.pin_hash then
+    update public.vault_access_pins
+      set failed_attempts = failed_attempts + 1,
+          locked_until = case when failed_attempts >= 4 then now() + interval '15 minutes' else null end
+      where user_id = auth.uid();
+    return false;
+  end if;
+
+  delete from public.vault_access_pins where user_id = auth.uid();
+  return true;
+end;
+$$;
+
+revoke all on function public.mark_buy_list_item_purchased(uuid) from public;
+grant execute on function public.mark_buy_list_item_purchased(uuid) to authenticated;
+revoke all on function public.is_vault_pin_set() from public;
+revoke all on function public.verify_vault_pin(text) from public;
+revoke all on function public.set_vault_pin(text, text) from public;
+revoke all on function public.remove_vault_pin(text) from public;
+grant execute on function public.is_vault_pin_set() to authenticated;
+grant execute on function public.verify_vault_pin(text) to authenticated;
+grant execute on function public.set_vault_pin(text, text) to authenticated;
+grant execute on function public.remove_vault_pin(text) to authenticated;
 
 do $$ begin
   if not exists (

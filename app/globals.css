@@ -2430,3 +2430,145 @@ button:has(> svg:only-child):not(.buy-check):not(.auth-eye):hover:not(:disabled)
     transition: none;
   }
 }
+
+select {
+  appearance: none;
+  padding-right: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23737b88' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 11px center !important;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+select:focus-visible {
+  border-color: rgba(24, 173, 153, .7) !important;
+  box-shadow: 0 0 0 3px rgba(24, 173, 153, .12);
+}
+
+select option {
+  background: #fff;
+  color: #252a35;
+}
+
+.dark-mode select option {
+  background: #182b36;
+  color: #fff;
+}
+
+.purchase-already-recorded {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 9px !important;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.purchase-already-recorded input {
+  width: 17px !important;
+  height: 17px;
+  flex: none;
+  padding: 0 !important;
+  border-radius: 4px !important;
+  accent-color: #18ad99;
+}
+
+.vault-pin-gate {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 380px;
+  margin: 40px auto;
+  padding: 24px;
+  border-radius: 20px;
+  text-align: center;
+}
+
+.vault-pin-gate > svg {
+  width: 25px;
+  height: 25px;
+  color: #18ad99;
+}
+
+.vault-pin-gate h2,
+.vault-pin-gate p {
+  margin: 0;
+}
+
+.vault-pin-gate h2 {
+  font-size: 15px;
+}
+
+.vault-pin-gate p {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vault-pin-gate label,
+.vault-pin-manager label {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.vault-pin-gate input,
+.vault-pin-manager input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: .3em;
+  text-align: center;
+}
+
+.vault-pin-gate .primary-button {
+  margin-top: 2px;
+}
+
+.vault-pin-error {
+  color: #c44 !important;
+}
+
+.vault-pin-manager {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 15px;
+  border-radius: 16px;
+}
+
+.vault-pin-manager > strong {
+  font-size: 12px;
+}
+
+.vault-pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-pin-actions button {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 10px;
+}
+
+.vault-pin-actions button:first-child {
+  background: #18ad99;
+  color: #fff;
+}

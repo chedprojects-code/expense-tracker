@@ -658,6 +658,7 @@ export type BuyListItem = {
   category: 'need' | 'want'
   bought: boolean
   bought_at: string | null
+  purchase_recorded_without_amount: boolean
   created_at: string
   sort_order: number
 }
@@ -707,6 +708,12 @@ export async function purchaseBuyListItem(id: string, amount: number, accountId:
   return data
 }
 
+export async function markBuyListItemPurchased(id: string): Promise<void> {
+  const supabase = createClient()
+  const { error } = await supabase.rpc('mark_buy_list_item_purchased', { p_item_id: id })
+  throwOnSupabaseError(error)
+}
+
 export async function unpurchaseBuyListItem(id: string) {
   const supabase = createClient()
   const { data, error } = await supabase
@@ -718,9 +725,40 @@ export async function unpurchaseBuyListItem(id: string) {
   if (data) await deleteTransaction(data.id)
   const { error: updateError } = await supabase
     .from('buy_list_items')
-    .update({ bought: false, bought_at: null })
+    .update({ bought: false, bought_at: null, purchase_recorded_without_amount: false })
     .eq('id', id)
   throwOnSupabaseError(updateError)
+}
+
+export async function getVaultPinStatus(): Promise<boolean> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('is_vault_pin_set')
+  throwOnSupabaseError(error)
+  return data === true
+}
+
+export async function setVaultPin(pin: string, currentPin?: string): Promise<void> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('set_vault_pin', {
+    p_pin: pin,
+    p_current_pin: currentPin ?? null,
+  })
+  throwOnSupabaseError(error)
+  if (data !== true) throw new Error('The current PIN is incorrect, or Vault access is temporarily locked.')
+}
+
+export async function verifyVaultPin(pin: string): Promise<boolean> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('verify_vault_pin', { p_pin: pin })
+  throwOnSupabaseError(error)
+  return data === true
+}
+
+export async function removeVaultPin(currentPin: string): Promise<void> {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc('remove_vault_pin', { p_current_pin: currentPin })
+  throwOnSupabaseError(error)
+  if (data !== true) throw new Error('The current PIN is incorrect, or Vault access is temporarily locked.')
 }
 
 export type RecurringTransaction = {
