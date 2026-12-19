@@ -102,52 +102,6 @@ function editorHtmlToMarkdown(editor: HTMLElement): string {
     .replace(/\n{3,}/g, '\n\n')
 }
 
-function getWordRangeAtCaret(editor: HTMLElement, selection: Selection): Range | null {
-  const caretRange = selection.getRangeAt(0)
-  if (!caretRange.collapsed) return caretRange
-
-  const beforeCaret = document.createRange()
-  beforeCaret.selectNodeContents(editor)
-  beforeCaret.setEnd(caretRange.startContainer, caretRange.startOffset)
-  const caretOffset = beforeCaret.toString().length
-  const text = editor.textContent ?? ''
-  const word = /[\p{L}\p{N}_]+/gu
-  let match: RegExpExecArray | null
-  while ((match = word.exec(text))) {
-    const wordEnd = match.index + match[0].length
-    if (caretOffset < match.index || caretOffset > wordEnd) continue
-
-    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT)
-    let node = walker.nextNode()
-    let offset = 0
-    let startNode: Node | null = null
-    let endNode: Node | null = null
-    let startOffset = 0
-    let endOffset = 0
-    while (node) {
-      const nodeEnd = offset + (node.textContent?.length ?? 0)
-      if (!startNode && match.index >= offset && match.index <= nodeEnd) {
-        startNode = node
-        startOffset = match.index - offset
-      }
-      if (wordEnd >= offset && wordEnd <= nodeEnd) {
-        endNode = node
-        endOffset = wordEnd - offset
-        break
-      }
-      offset = nodeEnd
-      node = walker.nextNode()
-    }
-    if (!startNode || !endNode) return null
-
-    const wordRange = document.createRange()
-    wordRange.setStart(startNode, startOffset)
-    wordRange.setEnd(endNode, endOffset)
-    return wordRange
-  }
-  return null
-}
-
 function renderInlineText(text: string, keyPrefix: string): React.ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) return <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
@@ -221,6 +175,8 @@ export function PlainNotes({
   const [draftBody, setDraftBody] = useState('')
   const [bodyEditorHtml, setBodyEditorHtml] = useState('')
   const [bodyEditorVersion, setBodyEditorVersion] = useState(0)
+  const [activeBold, setActiveBold] = useState(false)
+  const [activeItalic, setActiveItalic] = useState(false)
   const [draftTags, setDraftTags] = useState('')
   const [draftDueDate, setDraftDueDate] = useState('')
   const [draftImagePaths, setDraftImagePaths] = useState<string[]>([])
@@ -247,6 +203,8 @@ export function PlainNotes({
   const { onDragStart, onDragOver, onDrop, onDragEnd, dragId } = useDragSort(plainNotes, onReorder)
   const resetBodyEditor = (body: string) => {
     bodySelection.current = null
+    setActiveBold(false)
+    setActiveItalic(false)
     setBodyEditorHtml(markdownToEditorHtml(body))
     setBodyEditorVersion((version) => version + 1)
   }
@@ -624,6 +582,13 @@ export function PlainNotes({
     const selection = window.getSelection()
     if (selection?.rangeCount && bodyInput.current?.contains(selection.anchorNode)) {
       bodySelection.current = selection.getRangeAt(0).cloneRange()
+      try {
+        setActiveBold(document.queryCommandState('bold'))
+        setActiveItalic(document.queryCommandState('italic'))
+      } catch {
+        setActiveBold(false)
+        setActiveItalic(false)
+      }
     }
   }
   const applyEditorFormat = (command: 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList') => {
@@ -632,14 +597,10 @@ export function PlainNotes({
     editor.focus()
     const selection = window.getSelection()
     if (selection && bodySelection.current) {
-      selection.removeAllRanges()
-      selection.addRange(bodySelection.current)
-    }
-    if ((command === 'bold' || command === 'italic') && selection?.rangeCount) {
-      const wordRange = getWordRangeAtCaret(editor, selection)
-      if (wordRange) {
+      const range = bodySelection.current
+      if (editor.contains(range.startContainer) && editor.contains(range.endContainer)) {
         selection.removeAllRanges()
-        selection.addRange(wordRange)
+        selection.addRange(range)
       }
     }
     document.execCommand(command)
@@ -819,8 +780,8 @@ export function PlainNotes({
                 <label>Content
                   <div className="plain-note-rich-editor">
                     <div className="plain-note-editor-toolbar" role="toolbar" aria-label="Text formatting">
-                      <button type="button" aria-label="Bold" title="Bold" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('bold')}><Bold /></button>
-                      <button type="button" aria-label="Italic" title="Italic" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('italic')}><Italic /></button>
+                      <button type="button" className={activeBold ? 'active' : ''} aria-label="Bold" aria-pressed={activeBold} title="Bold" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('bold')}><Bold /></button>
+                      <button type="button" className={activeItalic ? 'active' : ''} aria-label="Italic" aria-pressed={activeItalic} title="Italic" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('italic')}><Italic /></button>
                       <button type="button" aria-label="Bulleted list" title="Bulleted list" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('insertUnorderedList')}><List /></button>
                       <button type="button" aria-label="Numbered list" title="Numbered list" onMouseDown={(event) => event.preventDefault()} onClick={() => applyEditorFormat('insertOrderedList')}><ListOrdered /></button>
                     </div>

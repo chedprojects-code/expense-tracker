@@ -404,7 +404,7 @@ export function QuickAddSheet({
           >
             <button type="button" className="close-button" aria-label="Close quick actions" onClick={onClose}><X /></button>
             <p className="eyebrow">QUICK ACTIONS</p>
-            <h2 id="quick-add-title">What would you like to do?</h2>
+            {/* <h2 id="quick-add-title">What would you like to do?</h2> */}
             <p className="quick-add-description">Record activity or manage your finances.</p>
             <section className="quick-action-group" aria-labelledby="quick-action-record">
               <h3 id="quick-action-record">Record</h3>
